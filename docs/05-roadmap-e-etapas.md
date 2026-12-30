@@ -12,9 +12,9 @@ Este roadmap organiza o desenvolvimento do **MyKids** em **7 fases (Milestones n
 | **Fase 1** | `M1: Backend Core (PHP 8 + MySQL)` | Estrutura da API PHP, Auth (Responsável, Criança, PIN), Família e Filhos | Concluída |
 | **Fase 2** | `M2: Backend Tarefas, Fotos & Gamificacao` | Templates/recorrência, agenda semanal, upload/deleção de fotos, revisão, XP/níveis/prêmios | Concluída |
 | **Fase 3** | `M3: Backend Financeiro, Push & Cron` | Extrato (ledger), resgate de mesada, cofrinho de metas, Expo Push e Cron 15 dias | Concluída |
-| **Fase 4** | `M4: Mobile Base, Auth & Perfis` | Setup Expo (JavaScript + Expo Router), login responsável, login código infantil, modo compartilhado + PIN | Pendente |
-| **Fase 5** | `M5: Mobile Tarefas & Fotos` | Painel responsável (criar tarefas + aprovar com foto) e painel criança (hoje/semana + câmera + compressão + placeholder) | Pendente |
-| **Fase 6** | `M6: Mobile Gamificacao & Finanças` | Níveis/XP/Prêmios, carteira de coins, extrato, resgate de mesada, cofrinho de metas e push notifications | Pendente |
+| **Fase 4** | `M4: Mobile Base, Auth & Perfis` | Setup Expo (JavaScript + React Navigation), login responsável, login código infantil, modo compartilhado + PIN | Concluída |
+| **Fase 5** | `M5: Mobile Tarefas & Fotos` | Painel responsável (criar tarefas + aprovar com foto) e painel criança (hoje/semana + câmera + compressão + placeholder) | Concluída |
+| **Fase 6** | `M6: Mobile Gamificacao & Finanças` | Níveis/XP/Prêmios, carteira de coins, extrato, resgate de mesada, cofrinho de metas e push notifications | Concluída |
 | **Fase 7** | `M7: Deploy Hostinger, Testes & Preparo CMS` | Guia de deploy Hostinger (API + MySQL + Cron), testes ponta a ponta, build Expo EAS e backlog do futuro CMS | Pendente |
 
 ---
@@ -52,24 +52,24 @@ Este roadmap organiza o desenvolvimento do **MyKids** em **7 fases (Milestones n
 - [x] Implementar script CLI `backend/cron/cleanup_photos.php` para apagar fotos com mais de 15 dias e registrar auditoria
 
 ### Fase 4 — Mobile Base, Auth & Perfis (`M4`)
-- [ ] Inicializar projeto Expo (JavaScript, Expo Router, Design System base, cliente HTTP com interceptors JWT)
-- [ ] Criar telas de Boas-vindas, Cadastro/Login do Responsável e Login da Criança por Código
-- [ ] Implementar persistência segura (`expo-secure-store`) e fluxo de Modo Compartilhado (trocar para criança + modal de PIN para voltar)
-- [ ] Criar telas de gestão de filhos (listar, cadastrar, exibir/copiar código de acesso, regenerar código) e configuração da família/PIN
+- [x] Inicializar projeto Expo (JavaScript, React Navigation, Design System base, cliente HTTP com interceptors JWT)
+- [x] Criar telas de Boas-vindas, Cadastro/Login do Responsável e Login da Criança por Código
+- [x] Implementar persistência segura (`expo-secure-store` + fallback web) e fluxo de Modo Compartilhado (trocar para criança + modal de PIN para voltar)
+- [x] Criar telas de gestão de filhos (listar, cadastrar, exibir código de acesso, regenerar código) e configuração da família/PIN
 
 ### Fase 5 — Mobile Tarefas & Fotos (`M5`)
-- [ ] Criar gestão de tarefas no Modo Responsável (listar, criar/editar tarefa avulsa ou recorrente para 1 ou mais filhos)
-- [ ] Criar painel da criança com seletor semanal e lista de missões do dia (regras visuais de bloqueio para passado/futuro)
-- [ ] Criar tela de conclusão de missão com câmera + compressão automática (`expo-image-manipulator` <= 800px) + comentário opcional
-- [ ] Criar fila de aprovação no Modo Responsável com visualização da foto, aprovação e reprovação (feedback + permitir reenvio hoje)
-- [ ] Integrar ilustração padrão embutida no app sempre que a foto tiver sido removida após validação ou após 15 dias
+- [x] Criar gestão de tarefas no Modo Responsável (listar, criar/editar tarefa avulsa ou recorrente para 1 ou mais filhos)
+- [x] Criar painel da criança com seletor semanal e lista de missões do dia (regras visuais de bloqueio para passado/futuro)
+- [x] Criar tela de conclusão de missão com câmera/galeria + compressão automática (`expo-image-manipulator` <= 800px) + comentário opcional
+- [x] Criar fila de aprovação no Modo Responsável com visualização da foto, aprovação e reprovação (feedback + permitir reenvio hoje)
+- [x] Integrar ilustração padrão embutida no app (`photo-cleared-placeholder.png`) sempre que a foto tiver sido removida após validação ou após 15 dias
 
 ### Fase 6 — Mobile Gamificação & Finanças (`M6`)
-- [ ] Criar cabeçalho gamificado (XP, barra de nível, streak) e tela de trilha de níveis/prêmios (criança e responsável)
-- [ ] Criar Carteira da Criança (saldo em coins, equivalente em R\$, extrato e solicitação de resgate de mesada)
-- [ ] Criar gestão de resgates de mesada no Modo Responsável (aprovar, marcar como pago, recusar e bônus manual)
-- [ ] Criar tela de Cofrinho de Metas (criar meta, depositar e retirar coins com barra de progresso)
-- [ ] Integrar permissões e recebimento de Expo Push Notifications
+- [x] Criar cabeçalho gamificado (XP, barra de nível, streak) e tela de trilha de níveis/prêmios (criança e responsável)
+- [x] Criar Carteira da Criança (saldo em coins, equivalente em R\$, extrato e solicitação de resgate de mesada)
+- [x] Criar gestão de resgates de mesada no Modo Responsável (marcar como pago, recusar e bônus manual)
+- [x] Criar tela de Cofrinho de Metas (criar meta, depositar, retirar e concluir)
+- [x] Integrar registro seguro de Expo Push Notifications
 
 ### Fase 7 — Deploy Hostinger, Testes & Futuro CMS (`M7`)
 - [ ] Documentar e executar checklist de deploy na Hostinger (upload API, `.htaccess`, `.env`, importação SQL e configuração do Cron Job)

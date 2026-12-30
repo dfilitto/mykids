@@ -7,6 +7,11 @@ O formato segue a convenção [Keep a Changelog](https://keepachangelog.com/pt-B
 ## [Unreleased]
 
 ### Added
+- **Fases 4, 5 e 6 — Aplicativo Mobile em React Native + Expo (JavaScript)**:
+  - Projeto Expo completo em `mobile/` conectado à API `https://mykids.dfilitto.com.br/api/v1`.
+  - Autenticação para Responsável, Código Infantil (`MK-XXXXXX`) e Modo Compartilhado protegido por PIN de 4 dígitos.
+  - Modo Responsável: painel da família, fila de aprovação de tarefas com foto e feedback, cadastro de tarefas avulsas/recorrentes para 1 ou vários filhos, gestão de filhos, regras da mesada, resgates, bônus e prêmios por nível.
+  - Modo Criança: missões de hoje e agenda semanal (com bloqueio de dias passados e futuros), envio de foto comprimida em baixa resolução + placeholder embutido pós-exclusão, carteira com extrato e pedido de mesada, cofrinho de metas e trilha de níveis/prêmios.
 - **Fases 2 e 3 — Backend API v1.0.0 Completo (Hostinger)**:
   - Serviços `PhotoStorageService`, `ScheduleService` e `PushService` (Expo Push API).
   - Endpoints de Tarefas e Agenda (`/api/v1/tasks`, `/api/v1/children/{id}/schedule`, `/api/v1/tasks/{id}/submit`).

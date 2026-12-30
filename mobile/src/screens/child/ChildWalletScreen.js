@@ -1,0 +1,260 @@
+import React, { useCallback, useState } from 'react';
+import {
+  Alert,
+  Modal,
+  RefreshControl,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { useAuth } from '../../context/AuthContext';
+import { api } from '../../services/api';
+import {
+  Card,
+  EmptyState,
+  InputField,
+  PrimaryButton,
+  StatusBadge,
+} from '../../components/Ui';
+import { COLORS, formatBrlFromCents, formatDateBr } from '../../theme/theme';
+
+export function ChildWalletScreen() {
+  const { child, family, refreshSession } = useAuth();
+  const [txData, setTxData] = useState({ coins_balance: 0, coins_locked_goals: 0, transactions: [] });
+  const [redemptions, setRedemptions] = useState([]);
+  const [refreshing, setRefreshing] = useState(false);
+
+  // Modal pedir mesada
+  const [redeemOpen, setRedeemOpen] = useState(false);
+  const [coinsInput, setCoinsInput] = useState('');
+  const [noteInput, setNoteInput] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const loadData = useCallback(async () => {
+    if (!child?.id) return;
+    setRefreshing(true);
+    try {
+      const [txRes, redRes] = await Promise.all([
+        api.getTransactions(child.id),
+        api.listRedemptions(),
+      ]);
+      setTxData(txRes);
+      setRedemptions(redRes.redemptions || []);
+    } catch (e) {
+      Alert.alert('Erro', e.message || 'Erro ao carregar carteira.');
+    } finally {
+      setRefreshing(false);
+    }
+  }, [child?.id]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadData();
+    }, [loadData])
+  );
+
+  const coinsPerBrl = family?.coins_per_brl || 10;
+  const minRedeem = family?.min_redemption_coins || 50;
+  const balance = txData.coins_balance ?? child?.coins_balance ?? 0;
+  const estimatedCents = Math.round((balance * 100) / Math.max(1, coinsPerBrl));
+  const previewCents = Math.round(((Number(coinsInput) || 0) * 100) / Math.max(1, coinsPerBrl));
+
+  const handleRequestRedemption = async () => {
+    const qty = Number(coinsInput) || 0;
+    if (qty < minRedeem) {
+      Alert.alert('Mínimo não atingido', `Você precisa de pelo menos ${minRedeem} coins para pedir resgate.`);
+      return;
+    }
+    if (qty > balance) {
+      Alert.alert('Saldo insuficiente', 'Você informou mais coins do que tem disponível.');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await api.requestRedemption({
+        coins_amount: qty,
+        child_note: noteInput.trim() || null,
+      });
+      setRedeemOpen(false);
+      setCoinsInput('');
+      setNoteInput('');
+      Alert.alert('Pedido enviado! 💸', 'Seu pedido de mesada foi enviado para o responsável aprovar.');
+      await loadData();
+      refreshSession();
+    } catch (e) {
+      Alert.alert('Ops', e.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const redStatus = (status) => {
+    if (status === 'paid') return { label: 'Pago ✅', tone: 'success' };
+    if (status === 'approved') return { label: 'Aprovado', tone: 'info' };
+    if (status === 'rejected') return { label: 'Devolvido', tone: 'danger' };
+    return { label: 'Aguardando ⏳', tone: 'warning' };
+  };
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadData} />}
+      >
+        <Text style={styles.title}>Minha Carteira 🪙</Text>
+
+        <View style={styles.walletCard}>
+          <Text style={styles.walletLabel}>Coins Disponíveis</Text>
+          <Text style={styles.walletCoins}>🪙 {balance}</Text>
+          <Text style={styles.walletMoney}>
+            Equivale a {formatBrlFromCents(estimatedCents)} em mesada
+          </Text>
+          <Text style={styles.walletSub}>
+            Guardado no Cofrinho: 🐷 {txData.coins_locked_goals || 0} coins • Taxa: {coinsPerBrl} coins = R$ 1,00
+          </Text>
+
+          <PrimaryButton
+            title="Pedir Mesada (Trocar Coins) 💸"
+            color="#FFFFFF"
+            textStyle={{ color: COLORS.coinDark }}
+            onPress={() => {
+              setCoinsInput(String(Math.min(balance, Math.max(minRedeem, balance))));
+              setRedeemOpen(true);
+            }}
+            style={{ marginTop: 14 }}
+          />
+        </View>
+
+        {redemptions.length > 0 ? (
+          <>
+            <Text style={styles.sectionTitle}>Meus Pedidos de Mesada</Text>
+            {redemptions.map((req) => {
+              const st = redStatus(req.status);
+              return (
+                <Card key={req.id}>
+                  <View style={styles.rowBetween}>
+                    <View>
+                      <Text style={styles.moneyItem}>{formatBrlFromCents(req.money_amount_cents)}</Text>
+                      <Text style={styles.subText}>
+                        {req.coins_amount} coins • {formatDateBr(req.created_at)}
+                      </Text>
+                    </View>
+                    <StatusBadge label={st.label} tone={st.tone} />
+                  </View>
+                </Card>
+              );
+            })}
+          </>
+        ) : null}
+
+        <Text style={styles.sectionTitle}>Extrato de Coins</Text>
+        {(txData.transactions || []).length === 0 ? (
+          <EmptyState
+            emoji="📒"
+            title="Extrato vazio"
+            subtitle="Complete suas missões de hoje para ganhar suas primeiras coins!"
+          />
+        ) : (
+          txData.transactions.map((tx) => {
+            const positive = tx.amount >= 0;
+            return (
+              <Card key={tx.id} style={{ paddingVertical: 12 }}>
+                <View style={styles.rowBetween}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.txDesc}>{tx.description}</Text>
+                    <Text style={styles.subText}>
+                      {formatDateBr(tx.created_at)} • Saldo: {tx.balance_after} coins
+                    </Text>
+                  </View>
+                  <Text style={[styles.txAmount, { color: positive ? COLORS.success : COLORS.danger }]}>
+                    {positive ? `+${tx.amount}` : tx.amount} 🪙
+                  </Text>
+                </View>
+              </Card>
+            );
+          })
+        )}
+      </ScrollView>
+
+      <Modal visible={redeemOpen} transparent animationType="fade" onRequestClose={() => setRedeemOpen(false)}>
+        <View style={styles.backdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Trocar Coins por Mesada 💸</Text>
+            <Text style={styles.subText}>
+              Saldo disponível: {balance} coins • Mínimo: {minRedeem} coins
+            </Text>
+
+            <InputField
+              label="Quantas coins quer trocar?"
+              value={coinsInput}
+              onChangeText={(t) => setCoinsInput(t.replace(/\D/g, ''))}
+              keyboardType="number-pad"
+              style={{ marginTop: 12 }}
+            />
+
+            <View style={styles.previewBox}>
+              <Text style={styles.previewLabel}>Você vai receber:</Text>
+              <Text style={styles.previewMoney}>{formatBrlFromCents(previewCents)}</Text>
+            </View>
+
+            <InputField
+              label="Recado opcional"
+              value={noteInput}
+              onChangeText={setNoteInput}
+              placeholder="Ex.: Quero comprar um jogo!"
+            />
+
+            <View style={styles.btnRow}>
+              <PrimaryButton title="Cancelar" outline color={COLORS.textSecondary} onPress={() => setRedeemOpen(false)} style={{ flex: 1 }} />
+              <PrimaryButton title="Enviar Pedido" color={COLORS.coin} loading={saving} onPress={handleRequestRedemption} style={{ flex: 1.3 }} />
+            </View>
+          </View>
+        </View>
+      </Modal>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: COLORS.childBg },
+  scroll: { padding: 18, paddingBottom: 32 },
+  title: { fontSize: 23, fontWeight: '900', color: COLORS.childPrimaryDark, marginBottom: 14 },
+  walletCard: {
+    backgroundColor: '#D97706',
+    borderRadius: 22,
+    padding: 20,
+    marginBottom: 18,
+  },
+  walletLabel: { color: '#FEF3C7', fontWeight: '700', fontSize: 13 },
+  walletCoins: { color: '#FFFFFF', fontWeight: '900', fontSize: 36, marginTop: 4 },
+  walletMoney: { color: '#FEF3C7', fontWeight: '800', fontSize: 16, marginTop: 2 },
+  walletSub: { color: '#FDE68A', fontSize: 12, marginTop: 6 },
+  sectionTitle: { fontSize: 17, fontWeight: '900', color: COLORS.childPrimaryDark, marginBottom: 10, marginTop: 4 },
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
+  moneyItem: { fontSize: 16, fontWeight: '900', color: COLORS.text },
+  txDesc: { fontSize: 14, fontWeight: '700', color: COLORS.text },
+  txAmount: { fontSize: 15, fontWeight: '900' },
+  subText: { fontSize: 12, color: COLORS.textSecondary, marginTop: 2 },
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  modalCard: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: 20 },
+  modalTitle: { fontSize: 18, fontWeight: '900', color: COLORS.text },
+  previewBox: {
+    backgroundColor: COLORS.coinSoft,
+    borderRadius: 12,
+    padding: 12,
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  previewLabel: { fontSize: 12, fontWeight: '700', color: COLORS.coinDark },
+  previewMoney: { fontSize: 24, fontWeight: '900', color: COLORS.coinDark },
+  btnRow: { flexDirection: 'row', gap: 10 },
+});
