@@ -50,3 +50,19 @@ Registro cronológico de decisões, entregas e avanços do projeto.
 
 ### Próximo Passo
 - Iniciar a **Fase 4 — Aplicativo Mobile em React Native + Expo (JavaScript)** conectado diretamente em `https://mykids.dfilitto.com.br/api/v1`.
+
+---
+
+## 2026-12-30 — Fases 4, 5 e 6: Aplicativo Mobile React Native + Expo (JavaScript)
+
+### Entregas Realizadas
+- Criado aplicativo mobile em `mobile/` com **React Native + Expo (JavaScript, sem TypeScript)** e React Navigation (`NativeStack` + `BottomTabs`), já apontando para `https://mykids.dfilitto.com.br/api/v1`.
+- Implementados `AuthContext` e `sessionStorage` (`expo-secure-store` no celular + fallback Web), cliente API REST completo (`mobile/src/services/api.js`), compressor de fotos em baixa resolução (`expo-image-manipulator` máx. 800px, JPEG 55%) e registro seguro de Expo Push.
+- Implementado componente `ProtectedTaskPhoto` com asset embutido (`mobile/assets/photo-cleared-placeholder.png`) que exibe a foto autenticada enquanto está em análise e exibe automaticamente a imagem padrão após validação ou expiração de 15 dias.
+- Criadas telas de autenticação (`WelcomeScreen`, `GuardianAuthScreen`, `ChildCodeLoginScreen`) e `PinModal` para troca segura entre Modo Responsável e Modo Criança no mesmo aparelho.
+- Criadas todas as 4 abas do **Modo Responsável**: Início da Família (com acompanhamento semanal dos filhos), Fila de Aprovação com foto/feedback/reenvio, Gestão de Tarefas (avulsas/recorrentes para 1 ou mais filhos) e Família/Mesada/Prêmios/PIN.
+- Criadas todas as 4 abas do **Modo Criança**: Missões (agenda semanal + bloqueio estrito de dias passados e futuros + envio com foto em baixa resolução), Carteira (coins, equivalente em R\$, extrato e pedido de mesada), Cofrinho de Metas e Trilha de Níveis/Prêmios.
+- Validado o bundle completo do Expo Metro (708 módulos compilados sem erros).
+
+### Próximo Passo
+- Testar o aplicativo ponta a ponta via **Expo Go** no celular / **Expo Web** conectado ao servidor real na Hostinger e finalizar a **Fase 7** (configuração do Cron de 15 dias no hPanel, polimento e planejamento do CMS Web).

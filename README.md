@@ -31,7 +31,7 @@ Aplicativo mobile em **React Native (Expo)** com backend **API REST em PHP 8+ e 
 
 | Camada | Tecnologia |
 |---|---|
-| **App Mobile** | React Native + Expo (JavaScript, Expo Router) |
+| **App Mobile** | React Native + Expo (JavaScript, React Navigation) |
 | **Backend API** | PHP 8+ (API REST modular, PDO + JWT, pronta para hospedagem compartilhada Hostinger) |
 | **Banco de Dados** | MySQL 8 / MariaDB (Hostinger) |
 | **Notificações** | Expo Push Notifications |
@@ -77,8 +77,22 @@ MyKids/
 
 ---
 
+## Como Rodar o App Mobile
+
+```bash
+cd mobile
+npm install
+npx expo start
+```
+
+- Escaneie o QR Code com o aplicativo **Expo Go** (Android/iOS) ou pressione `w` para abrir no navegador (**Expo Web**).
+- Por padrão o app já conecta na API em produção (`https://mykids.dfilitto.com.br/api/v1`).
+
+---
+
 ## Status Atual
 
 - **Fase 0 — Fundação, Documentação e Modelagem**: Concluída
 - **Fases 1, 2 e 3 — Backend API REST v1.0.0 (PHP 8+ / MySQL Hostinger)**: Concluídas e online em `https://mykids.dfilitto.com.br/api/v1`
-- **Próxima Fase**: Fase 4 — App Mobile em React Native + Expo (JavaScript)
+- **Fases 4, 5 e 6 — App Mobile React Native + Expo (JavaScript)**: Concluídas
+- **Próxima Fase**: Fase 7 — Testes ponta a ponta, Cron 15 dias no hPanel, build EAS e planejamento do CMS Web

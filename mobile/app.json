@@ -1,0 +1,42 @@
+{
+  "expo": {
+    "name": "MyKids",
+    "slug": "mykids",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "O MyKids usa a câmera para a criança fotografar a tarefa realizada.",
+        "NSPhotoLibraryUsageDescription": "O MyKids acessa a galeria caso a criança queira enviar uma foto da tarefa."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#EEF2FF",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "CAMERA",
+        "READ_MEDIA_IMAGES"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "O MyKids usa a câmera para a criança fotografar a tarefa realizada.",
+          "photosPermission": "O MyKids acessa suas fotos caso deseje enviar a imagem de uma tarefa."
+        }
+      ]
+    ]
+  }
+}
