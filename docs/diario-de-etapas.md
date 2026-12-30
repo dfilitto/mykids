@@ -22,3 +22,17 @@ Registro cronológico de decisões, entregas e avanços do projeto.
 
 ### Próximo Passo
 - Conectar repositório remoto no GitHub (criar Milestones e Issues da Fase 1) e iniciar a **Fase 1 — Backend Core em PHP 8+**.
+
+---
+
+## 2026-12-30 — Fase 1: Backend Core em PHP 8+ e Deploy FTP Hostinger
+
+### Entregas Realizadas
+- Repositório remoto conectado em `https://github.com/dfilitto/mykids.git` (branches `main` e `develop`).
+- Estruturado núcleo da API REST em PHP 8+ sem dependências externas obrigatórias (`backend/src/Core/`, `backend/public/index.php`, autoloader PSR-4 próprio, `Env`, `Database` PDO, `Router`, `Jwt` HS256, `AuthMiddleware` e `LevelService`).
+- Configurada proteção em camadas via `.htaccess` na Hostinger (bloqueio de acesso web direto a `.env`, `src/`, `storage/`, `database/`, `scripts/` e repasse do header `Authorization`).
+- Implementados endpoints de **Health Check**, **Autenticação** (cadastro, login responsável, login infantil por código `MK-XXXXXX`, PIN de modo compartilhado, troca para modo criança e `/auth/me` com relógio oficial do servidor), **Família** e **Filhos** (CRUD, regeneração de código com revogação de sessões antigas e dashboard completo).
+- Criado script de deploy automatizado via FTP (`backend/scripts/deploy_ftp.php`) utilizando credenciais locais ignoradas pelo Git (`backend/.deploy.env` e `backend/.env`), e realizado o primeiro deploy completo (27 arquivos) no servidor Hostinger.
+
+### Próximo Passo
+- Importar `backend/database/schema.sql` no banco MySQL da Hostinger, validar `GET /api/v1/health` no subdomínio real e iniciar a **Fase 2 — Backend Tarefas, Fotos e Gamificação**.

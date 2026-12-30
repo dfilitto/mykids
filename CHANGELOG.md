@@ -7,6 +7,11 @@ O formato segue a convenção [Keep a Changelog](https://keepachangelog.com/pt-B
 ## [Unreleased]
 
 ### Added
+- **Fase 1 — Backend Core (PHP 8+ / Hostinger)**:
+  - Núcleo da API REST (`backend/public/index.php`, `Autoloader`, `Env`, `Database`, `Request`, `Response`, `Router`, `Jwt`, `Validator`, `DateHelper`, `AuditLogger`, `AuthMiddleware`, `LevelService`).
+  - Regras de segurança `.htaccess` bloqueando pastas internas e arquivos `.env`/`.sql` na raiz do subdomínio Hostinger.
+  - Endpoints `/api/v1/health`, `/api/v1/auth/*` (register, login, child-login, pin, verify-pin, switch-to-child, me), `/api/v1/family` e `/api/v1/children/*` (CRUD, regenerate-code, dashboard).
+  - Scripts CLI `backend/scripts/deploy_ftp.php` e `backend/scripts/migrate.php`, além de templates `.env.example` e `.deploy.env.example`.
 - Documentação completa do projeto em `docs/`:
   - Visão do produto, requisitos funcionais, regras de negócio e RNF (`docs/01-visao-e-requisitos.md`)
   - Arquitetura técnica para Hostinger (PHP 8+ e MySQL) e diagrama ER (`docs/02-arquitetura-e-banco-de-dados.md`)

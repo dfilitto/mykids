@@ -9,7 +9,7 @@ Este roadmap organiza o desenvolvimento do **MyKids** em **7 fases (Milestones n
 | Fase | Milestone GitHub | Foco Principal | Status |
 |---|---|---|---|
 | **Fase 0** | `M0: Fundacao & Documentacao` | Requisitos, arquitetura, DER, SQL MySQL, contrato da API, fluxo GitHub | Concluída |
-| **Fase 1** | `M1: Backend Core (PHP 8 + MySQL)` | Estrutura da API PHP, Auth (Responsável, Criança, PIN), Família e Filhos | Pendente |
+| **Fase 1** | `M1: Backend Core (PHP 8 + MySQL)` | Estrutura da API PHP, Auth (Responsável, Criança, PIN), Família e Filhos | Concluída |
 | **Fase 2** | `M2: Backend Tarefas, Fotos & Gamificacao` | Templates/recorrência, agenda semanal, upload/deleção de fotos, revisão, XP/níveis/prêmios | Pendente |
 | **Fase 3** | `M3: Backend Financeiro, Push & Cron` | Extrato (ledger), resgate de mesada, cofrinho de metas, Expo Push e Cron 15 dias | Pendente |
 | **Fase 4** | `M4: Mobile Base, Auth & Perfis` | Setup Expo (JavaScript + Expo Router), login responsável, login código infantil, modo compartilhado + PIN | Pendente |
@@ -30,11 +30,11 @@ Este roadmap organiza o desenvolvimento do **MyKids** em **7 fases (Milestones n
 - [x] Configurar padrão de repositório, `.gitignore`, `CHANGELOG.md` e templates `.github/`
 
 ### Fase 1 — Backend Core (`M1`)
-- [ ] Estruturar projeto PHP 8+ (`public/index.php`, roteador, `.env`, CORS, tratamento padronizado de erros, PDO MySQL)
-- [ ] Implementar autenticação JWT HS256 + `POST /auth/register`, `POST /auth/login`, `GET /auth/me`
-- [ ] Implementar login infantil via código (`POST /auth/child-login`) com validação de `code_version`
-- [ ] Implementar PIN do responsável (`POST /auth/pin`, `POST /auth/verify-pin`) e `POST /auth/switch-to-child/{id}`
-- [ ] Implementar gestão da família (`GET/PATCH /family`) e CRUD de filhos (`GET/POST/PATCH /children`, regenerar código)
+- [x] Estruturar projeto PHP 8+ (`public/index.php`, roteador, `.env`, CORS, tratamento padronizado de erros, PDO MySQL)
+- [x] Implementar autenticação JWT HS256 + `POST /auth/register`, `POST /auth/login`, `GET /auth/me`
+- [x] Implementar login infantil via código (`POST /auth/child-login`) com validação de `code_version`
+- [x] Implementar PIN do responsável (`POST /auth/pin`, `POST /auth/verify-pin`) e `POST /auth/switch-to-child/{id}`
+- [x] Implementar gestão da família (`GET/PATCH /family`) e CRUD de filhos (`GET/POST/PATCH /children`, regenerar código)
 
 ### Fase 2 — Backend Tarefas, Fotos & Gamificação (`M2`)
 - [ ] Implementar CRUD de `task_templates` + atribuição múltipla em `task_assignments`
