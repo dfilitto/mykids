@@ -12,7 +12,7 @@ Este roadmap organiza o desenvolvimento do **MyKids** em **7 fases (Milestones n
 | **Fase 1** | `M1: Backend Core (PHP 8 + MySQL)` | Estrutura da API PHP, Auth (Responsável, Criança, PIN), Família e Filhos | Pendente |
 | **Fase 2** | `M2: Backend Tarefas, Fotos & Gamificacao` | Templates/recorrência, agenda semanal, upload/deleção de fotos, revisão, XP/níveis/prêmios | Pendente |
 | **Fase 3** | `M3: Backend Financeiro, Push & Cron` | Extrato (ledger), resgate de mesada, cofrinho de metas, Expo Push e Cron 15 dias | Pendente |
-| **Fase 4** | `M4: Mobile Base, Auth & Perfis` | Setup Expo (TypeScript + Expo Router), login responsável, login código infantil, modo compartilhado + PIN | Pendente |
+| **Fase 4** | `M4: Mobile Base, Auth & Perfis` | Setup Expo (JavaScript + Expo Router), login responsável, login código infantil, modo compartilhado + PIN | Pendente |
 | **Fase 5** | `M5: Mobile Tarefas & Fotos` | Painel responsável (criar tarefas + aprovar com foto) e painel criança (hoje/semana + câmera + compressão + placeholder) | Pendente |
 | **Fase 6** | `M6: Mobile Gamificacao & Finanças` | Níveis/XP/Prêmios, carteira de coins, extrato, resgate de mesada, cofrinho de metas e push notifications | Pendente |
 | **Fase 7** | `M7: Deploy Hostinger, Testes & Preparo CMS` | Guia de deploy Hostinger (API + MySQL + Cron), testes ponta a ponta, build Expo EAS e backlog do futuro CMS | Pendente |
@@ -52,7 +52,7 @@ Este roadmap organiza o desenvolvimento do **MyKids** em **7 fases (Milestones n
 - [ ] Implementar script CLI `backend/cron/cleanup_photos.php` para apagar fotos com mais de 15 dias e registrar auditoria
 
 ### Fase 4 — Mobile Base, Auth & Perfis (`M4`)
-- [ ] Inicializar projeto Expo (TypeScript, Expo Router, Design System base, cliente HTTP com interceptors JWT)
+- [ ] Inicializar projeto Expo (JavaScript, Expo Router, Design System base, cliente HTTP com interceptors JWT)
 - [ ] Criar telas de Boas-vindas, Cadastro/Login do Responsável e Login da Criança por Código
 - [ ] Implementar persistência segura (`expo-secure-store`) e fluxo de Modo Compartilhado (trocar para criança + modal de PIN para voltar)
 - [ ] Criar telas de gestão de filhos (listar, cadastrar, exibir/copiar código de acesso, regenerar código) e configuração da família/PIN

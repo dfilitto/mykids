@@ -31,7 +31,7 @@ Aplicativo mobile em **React Native (Expo)** com backend **API REST em PHP 8+ e 
 
 | Camada | Tecnologia |
 |---|---|
-| **App Mobile** | React Native + Expo (TypeScript, Expo Router) |
+| **App Mobile** | React Native + Expo (JavaScript, Expo Router) |
 | **Backend API** | PHP 8+ (API REST modular, PDO + JWT, pronta para hospedagem compartilhada Hostinger) |
 | **Banco de Dados** | MySQL 8 / MariaDB (Hostinger) |
 | **Notificações** | Expo Push Notifications |

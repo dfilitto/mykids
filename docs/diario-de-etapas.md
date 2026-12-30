@@ -7,7 +7,7 @@ Registro cronológico de decisões, entregas e avanços do projeto.
 ## 2026-12-30 — Fase 0: Fundação, Documentação e Modelagem
 
 ### Decisões Definidas com o Product Owner
-- **App Mobile**: React Native + Expo (TypeScript) em app único com Modo Responsável e Modo Criança.
+- **App Mobile**: React Native + Expo (JavaScript, sem TypeScript) em app único com Modo Responsável e Modo Criança.
 - **Acesso Infantil Duplo**: suporte tanto para celular próprio da criança (login por código gerado pelo responsável) quanto para uso no celular do responsável (troca rápida com retorno protegido por PIN de 4 dígitos).
 - **Backend**: API REST em **PHP 8+** compatível com hospedagem compartilhada da Hostinger + **MySQL (InnoDB / utf8mb4)**.
 - **Escopo da Fase 1 (MVP + Extras)**: contas, tarefas avulsas e recorrentes, envio com foto em baixa resolução, aprovação/reprovação com feedback e reenvio no mesmo dia, XP/níveis/prêmios, coins e resgate de mesada, cofrinho de metas, extrato financeiro detalhado e notificações push (Expo Push).
