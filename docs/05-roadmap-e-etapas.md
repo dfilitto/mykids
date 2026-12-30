@@ -10,8 +10,8 @@ Este roadmap organiza o desenvolvimento do **MyKids** em **7 fases (Milestones n
 |---|---|---|---|
 | **Fase 0** | `M0: Fundacao & Documentacao` | Requisitos, arquitetura, DER, SQL MySQL, contrato da API, fluxo GitHub | Concluída |
 | **Fase 1** | `M1: Backend Core (PHP 8 + MySQL)` | Estrutura da API PHP, Auth (Responsável, Criança, PIN), Família e Filhos | Concluída |
-| **Fase 2** | `M2: Backend Tarefas, Fotos & Gamificacao` | Templates/recorrência, agenda semanal, upload/deleção de fotos, revisão, XP/níveis/prêmios | Pendente |
-| **Fase 3** | `M3: Backend Financeiro, Push & Cron` | Extrato (ledger), resgate de mesada, cofrinho de metas, Expo Push e Cron 15 dias | Pendente |
+| **Fase 2** | `M2: Backend Tarefas, Fotos & Gamificacao` | Templates/recorrência, agenda semanal, upload/deleção de fotos, revisão, XP/níveis/prêmios | Concluída |
+| **Fase 3** | `M3: Backend Financeiro, Push & Cron` | Extrato (ledger), resgate de mesada, cofrinho de metas, Expo Push e Cron 15 dias | Concluída |
 | **Fase 4** | `M4: Mobile Base, Auth & Perfis` | Setup Expo (JavaScript + Expo Router), login responsável, login código infantil, modo compartilhado + PIN | Pendente |
 | **Fase 5** | `M5: Mobile Tarefas & Fotos` | Painel responsável (criar tarefas + aprovar com foto) e painel criança (hoje/semana + câmera + compressão + placeholder) | Pendente |
 | **Fase 6** | `M6: Mobile Gamificacao & Finanças` | Níveis/XP/Prêmios, carteira de coins, extrato, resgate de mesada, cofrinho de metas e push notifications | Pendente |
@@ -37,19 +37,19 @@ Este roadmap organiza o desenvolvimento do **MyKids** em **7 fases (Milestones n
 - [x] Implementar gestão da família (`GET/PATCH /family`) e CRUD de filhos (`GET/POST/PATCH /children`, regenerar código)
 
 ### Fase 2 — Backend Tarefas, Fotos & Gamificação (`M2`)
-- [ ] Implementar CRUD de `task_templates` + atribuição múltipla em `task_assignments`
-- [ ] Implementar motor de agenda diária/semanal (`GET /children/{id}/schedule`) com fuso horário da família e bloqueio de dias passados/futuros
-- [ ] Implementar upload de evidência (`POST /tasks/{id}/submit`) com validação MIME/tamanho e storage privado
-- [ ] Implementar leitura autenticada da foto (`GET /executions/{id}/photo`) retornando `410 Gone` quando já excluída
-- [ ] Implementar revisão pelo responsável (`POST /executions/{id}/review`): exclusão imediata da foto, crédito de coins+XP, cálculo de nível, desbloqueio de prêmios, streak e registro no extrato
-- [ ] Implementar CRUD de `level_rewards` e entrega de prêmios (`POST /unlocked-rewards/{id}/deliver`)
+- [x] Implementar CRUD de `task_templates` + atribuição múltipla em `task_assignments`
+- [x] Implementar motor de agenda diária/semanal (`GET /children/{id}/schedule`) com fuso horário da família e bloqueio de dias passados/futuros
+- [x] Implementar upload de evidência (`POST /tasks/{id}/submit`) com validação MIME/tamanho e storage privado
+- [x] Implementar leitura autenticada da foto (`GET /executions/{id}/photo`) retornando `410 Gone` quando já excluída
+- [x] Implementar revisão pelo responsável (`POST /executions/{id}/review`): exclusão imediata da foto, crédito de coins+XP, cálculo de nível, desbloqueio de prêmios, streak e registro no extrato
+- [x] Implementar CRUD de `level_rewards` e entrega de prêmios (`POST /unlocked-rewards/{id}/deliver`)
 
 ### Fase 3 — Backend Financeiro, Push & Cron (`M3`)
-- [ ] Implementar extrato paginado (`GET /children/{id}/transactions`) e bônus manual
-- [ ] Implementar fluxo completo de resgate de mesada (`GET/POST /redemptions`, `POST /redemptions/{id}/review` com estorno em caso de recusa)
-- [ ] Implementar Cofrinho de Metas (`GET/POST /goals`, depósito, retirada e conclusão com travamento transacional)
-- [ ] Implementar registro de `device_tokens` e serviço de envio via Expo Push API (`cURL`)
-- [ ] Implementar script CLI `backend/cron/cleanup_photos.php` para apagar fotos com mais de 15 dias e registrar auditoria
+- [x] Implementar extrato paginado (`GET /children/{id}/transactions`) e bônus manual
+- [x] Implementar fluxo completo de resgate de mesada (`GET/POST /redemptions`, `POST /redemptions/{id}/review` com estorno em caso de recusa)
+- [x] Implementar Cofrinho de Metas (`GET/POST /goals`, depósito, retirada e conclusão com travamento transacional)
+- [x] Implementar registro de `device_tokens` e serviço de envio via Expo Push API (`cURL`)
+- [x] Implementar script CLI `backend/cron/cleanup_photos.php` para apagar fotos com mais de 15 dias e registrar auditoria
 
 ### Fase 4 — Mobile Base, Auth & Perfis (`M4`)
 - [ ] Inicializar projeto Expo (JavaScript, Expo Router, Design System base, cliente HTTP com interceptors JWT)

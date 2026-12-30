@@ -80,4 +80,5 @@ MyKids/
 ## Status Atual
 
 - **Fase 0 — Fundação, Documentação e Modelagem**: Concluída
-- **Próxima Fase**: Fase 1 — Backend API REST em PHP 8+ e integração MySQL
+- **Fases 1, 2 e 3 — Backend API REST v1.0.0 (PHP 8+ / MySQL Hostinger)**: Concluídas e online em `https://mykids.dfilitto.com.br/api/v1`
+- **Próxima Fase**: Fase 4 — App Mobile em React Native + Expo (JavaScript)
