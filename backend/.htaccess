@@ -1,0 +1,21 @@
+Options -Indexes
+
+# Bloqueia acesso direto a arquivos ocultos (.env, .git, etc.) e extensoes sensiveis
+<FilesMatch "(^\.|\.(env|sql|log|md|bak|ini|sh)$)">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Garante repasse do header Authorization no Apache/LiteSpeed da Hostinger
+    RewriteCond %{HTTP:Authorization} ^(.*)
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%1]
+
+    # Bloqueia acesso direto as pastas internas da aplicacao
+    RewriteRule ^(src|storage|database|scripts|cron|vendor)(/|$) - [F,L,NC]
+
+    # Encaminha requisicoes da API (e raiz enquanto nao houver CMS) para public/index.php
+    RewriteRule ^api(/.*)?$ public/index.php [L,QSA]
+    RewriteRule ^$ public/index.php [L,QSA]
+</IfModule>
