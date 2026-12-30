@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 use MyKids\Controllers\AuthController;
 use MyKids\Controllers\ChildController;
+use MyKids\Controllers\DeviceController;
+use MyKids\Controllers\ExecutionController;
 use MyKids\Controllers\FamilyController;
+use MyKids\Controllers\FinanceController;
 use MyKids\Controllers\HealthController;
+use MyKids\Controllers\RewardController;
+use MyKids\Controllers\TaskController;
 use MyKids\Core\Autoloader;
 use MyKids\Core\Env;
 use MyKids\Core\Request;
@@ -54,6 +59,7 @@ $router = new Router();
 
 $requireAny = [AuthMiddleware::require(['guardian', 'child'])];
 $requireGuardian = [AuthMiddleware::require(['guardian'])];
+$requireChild = [AuthMiddleware::require(['child'])];
 
 // Health & Root
 $router->get('/', [HealthController::class, 'index']);
@@ -78,6 +84,41 @@ $router->post('/api/v1/children', [ChildController::class, 'store'], $requireGua
 $router->patch('/api/v1/children/{childId}', [ChildController::class, 'update'], $requireGuardian);
 $router->post('/api/v1/children/{childId}/regenerate-code', [ChildController::class, 'regenerateCode'], $requireGuardian);
 $router->get('/api/v1/children/{childId}/dashboard', [ChildController::class, 'dashboard'], $requireAny);
+
+// Tarefas & Agenda
+$router->get('/api/v1/tasks', [TaskController::class, 'index'], $requireGuardian);
+$router->post('/api/v1/tasks', [TaskController::class, 'store'], $requireGuardian);
+$router->patch('/api/v1/tasks/{taskId}', [TaskController::class, 'update'], $requireGuardian);
+$router->delete('/api/v1/tasks/{taskId}', [TaskController::class, 'destroy'], $requireGuardian);
+$router->get('/api/v1/children/{childId}/schedule', [TaskController::class, 'childSchedule'], $requireAny);
+$router->post('/api/v1/tasks/{taskId}/submit', [TaskController::class, 'submit'], $requireChild);
+
+// Execucoes, Fotos & Validacao
+$router->get('/api/v1/executions/pending-review', [ExecutionController::class, 'pendingReview'], $requireGuardian);
+$router->get('/api/v1/executions/{executionId}/photo', [ExecutionController::class, 'photo'], $requireAny);
+$router->post('/api/v1/executions/{executionId}/review', [ExecutionController::class, 'review'], $requireGuardian);
+
+// Niveis & Premios
+$router->get('/api/v1/rewards', [RewardController::class, 'index'], $requireAny);
+$router->post('/api/v1/rewards', [RewardController::class, 'store'], $requireGuardian);
+$router->patch('/api/v1/rewards/{rewardId}', [RewardController::class, 'update'], $requireGuardian);
+$router->post('/api/v1/unlocked-rewards/{unlockedId}/deliver', [RewardController::class, 'deliver'], $requireGuardian);
+
+// Educacao Financeira (Extrato, Bonus, Mesada & Cofrinho)
+$router->get('/api/v1/children/{childId}/transactions', [FinanceController::class, 'transactions'], $requireAny);
+$router->post('/api/v1/children/{childId}/bonus', [FinanceController::class, 'grantBonus'], $requireGuardian);
+$router->get('/api/v1/redemptions', [FinanceController::class, 'listRedemptions'], $requireAny);
+$router->post('/api/v1/redemptions', [FinanceController::class, 'requestRedemption'], $requireChild);
+$router->post('/api/v1/redemptions/{redemptionId}/review', [FinanceController::class, 'reviewRedemption'], $requireGuardian);
+$router->get('/api/v1/children/{childId}/goals', [FinanceController::class, 'listGoals'], $requireAny);
+$router->post('/api/v1/children/{childId}/goals', [FinanceController::class, 'createGoal'], $requireAny);
+$router->post('/api/v1/goals/{goalId}/deposit', [FinanceController::class, 'depositGoal'], $requireChild);
+$router->post('/api/v1/goals/{goalId}/withdraw', [FinanceController::class, 'withdrawGoal'], $requireChild);
+$router->post('/api/v1/goals/{goalId}/complete', [FinanceController::class, 'completeGoal'], $requireChild);
+
+// Notificacoes Push (Expo)
+$router->post('/api/v1/devices/register', [DeviceController::class, 'register'], $requireAny);
+$router->delete('/api/v1/devices/unregister', [DeviceController::class, 'unregister'], $requireAny);
 
 $request = Request::capture();
 $router->dispatch($request);

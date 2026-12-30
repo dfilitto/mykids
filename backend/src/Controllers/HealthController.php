@@ -16,7 +16,7 @@ final class HealthController
     {
         Response::json([
             'app' => Env::get('APP_NAME', 'MyKids API'),
-            'version' => '1.0.0-m1',
+            'version' => '1.0.0',
             'status' => 'online',
             'docs' => '/api/v1/health',
         ]);
@@ -38,7 +38,7 @@ final class HealthController
 
         Response::json([
             'app' => Env::get('APP_NAME', 'MyKids API'),
-            'version' => '1.0.0-m1',
+            'version' => '1.0.0',
             'php_version' => PHP_VERSION,
             'database' => $dbStatus,
             'tables_count' => $dbTables,

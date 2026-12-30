@@ -36,3 +36,17 @@ Registro cronológico de decisões, entregas e avanços do projeto.
 
 ### Próximo Passo
 - Importar `backend/database/schema.sql` no banco MySQL da Hostinger, validar `GET /api/v1/health` no subdomínio real e iniciar a **Fase 2 — Backend Tarefas, Fotos e Gamificação**.
+
+---
+
+## 2026-12-30 — Fases 2 e 3: Backend API v1.0.0 Completo e No Ar na Hostinger
+
+### Entregas Realizadas
+- Aplicado `backend/database/schema.sql` automaticamente no MySQL da Hostinger (`u898044484_mykids` — 13 tabelas criadas e verificadas em `https://mykids.dfilitto.com.br/api/v1/health`).
+- Implementados serviços `PhotoStorageService` (validação MIME/tamanho, storage privado, exclusão segura), `ScheduleService` (recorrência `once`/`daily`/`weekly_days` + trava de interação somente no dia atual no fuso da família) e `PushService` (Expo Push API via `cURL`).
+- Implementados controllers `TaskController`, `ExecutionController` (exclusão imediata da foto na validação, `410 Gone` para placeholder no app, XP/nível/prêmios/streak transacionais), `RewardController`, `FinanceController` (extrato paginado, bônus manual, resgate de mesada com estorno e cofrinho de metas) e `DeviceController`.
+- Criado Cron Job CLI `backend/cron/cleanup_photos.php` (protegido contra acesso HTTP `403`) para limpeza automática de fotos pendentes com mais de 15 dias.
+- Deploy completo da API v1.0.0 (36 arquivos) via FTP em `https://mykids.dfilitto.com.br`.
+
+### Próximo Passo
+- Iniciar a **Fase 4 — Aplicativo Mobile em React Native + Expo (JavaScript)** conectado diretamente em `https://mykids.dfilitto.com.br/api/v1`.

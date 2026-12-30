@@ -7,6 +7,13 @@ O formato segue a convenção [Keep a Changelog](https://keepachangelog.com/pt-B
 ## [Unreleased]
 
 ### Added
+- **Fases 2 e 3 — Backend API v1.0.0 Completo (Hostinger)**:
+  - Serviços `PhotoStorageService`, `ScheduleService` e `PushService` (Expo Push API).
+  - Endpoints de Tarefas e Agenda (`/api/v1/tasks`, `/api/v1/children/{id}/schedule`, `/api/v1/tasks/{id}/submit`).
+  - Endpoints de Execuções, Fotos e Validação (`/api/v1/executions/pending-review`, `/api/v1/executions/{id}/photo` com `410 Gone` quando removida, `/api/v1/executions/{id}/review` com exclusão imediata da foto, XP, nível, streak e desbloqueio de prêmios).
+  - Endpoints de Prêmios por Nível (`/api/v1/rewards`, `/api/v1/unlocked-rewards/{id}/deliver`).
+  - Endpoints de Educação Financeira (extrato, bônus manual, resgate de mesada com estorno e cofrinho de metas).
+  - Endpoints de Dispositivos Push (`/api/v1/devices/*`) e Cron Job CLI `backend/cron/cleanup_photos.php` (> 15 dias).
 - **Fase 1 — Backend Core (PHP 8+ / Hostinger)**:
   - Núcleo da API REST (`backend/public/index.php`, `Autoloader`, `Env`, `Database`, `Request`, `Response`, `Router`, `Jwt`, `Validator`, `DateHelper`, `AuditLogger`, `AuthMiddleware`, `LevelService`).
   - Regras de segurança `.htaccess` bloqueando pastas internas e arquivos `.env`/`.sql` na raiz do subdomínio Hostinger.
