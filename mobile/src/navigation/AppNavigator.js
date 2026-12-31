@@ -4,6 +4,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../theme/theme';
 
@@ -38,20 +39,25 @@ function AuthStack() {
 }
 
 function GuardianTabs() {
+  const insets = useSafeAreaInsets();
+  const bottomPad = Math.max(10, insets.bottom);
+
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarActiveTintColor: COLORS.parentPrimary,
-        tabBarInactiveTintColor: COLORS.textMuted,
+        tabBarInactiveTintColor: COLORS.textSecondary,
         tabBarStyle: {
           backgroundColor: '#FFFFFF',
           borderTopColor: COLORS.border,
-          height: 62,
-          paddingBottom: 8,
+          borderTopWidth: 1,
+          height: 58 + bottomPad,
+          paddingBottom: bottomPad,
           paddingTop: 6,
+          elevation: 12,
         },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '700' },
+        tabBarLabelStyle: { fontSize: 12, fontWeight: '700' },
         tabBarIcon: ({ color, size }) => {
           const icons = {
             Inicio: 'home',
@@ -72,20 +78,25 @@ function GuardianTabs() {
 }
 
 function ChildTabs() {
+  const insets = useSafeAreaInsets();
+  const bottomPad = Math.max(10, insets.bottom);
+
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarActiveTintColor: COLORS.childPrimary,
-        tabBarInactiveTintColor: COLORS.textMuted,
+        tabBarInactiveTintColor: COLORS.textSecondary,
         tabBarStyle: {
           backgroundColor: '#FFFFFF',
           borderTopColor: '#E9D5FF',
-          height: 64,
-          paddingBottom: 8,
+          borderTopWidth: 1,
+          height: 60 + bottomPad,
+          paddingBottom: bottomPad,
           paddingTop: 6,
+          elevation: 12,
         },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '800' },
+        tabBarLabelStyle: { fontSize: 12, fontWeight: '800' },
         tabBarIcon: ({ color, size }) => {
           const icons = {
             Missoes: 'rocket',

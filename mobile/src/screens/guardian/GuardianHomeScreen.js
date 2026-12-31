@@ -148,6 +148,24 @@ export function GuardianHomeScreen({ navigation }) {
           </TouchableOpacity>
         </View>
 
+        <View style={styles.quickRow}>
+          <PrimaryButton
+            title="📋 Cadastrar / Ver Tarefas"
+            color={COLORS.parentPrimary}
+            onPress={() => navigation.navigate('Tarefas')}
+            style={{ flex: 1.4, minHeight: 44, paddingVertical: 10 }}
+            textStyle={{ fontSize: 13 }}
+          />
+          <PrimaryButton
+            title="👨‍👩‍👧‍👦 Família"
+            outline
+            color={COLORS.parentPrimary}
+            onPress={() => navigation.navigate('Familia')}
+            style={{ flex: 0.9, minHeight: 44, paddingVertical: 10 }}
+            textStyle={{ fontSize: 13 }}
+          />
+        </View>
+
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Seus Filhos</Text>
           <TouchableOpacity onPress={() => navigation.navigate('Familia')}>
@@ -291,7 +309,8 @@ const styles = StyleSheet.create({
   },
   greeting: { fontSize: 21, fontWeight: '900', color: COLORS.text },
   subGreeting: { fontSize: 13, color: COLORS.textSecondary, marginTop: 2 },
-  kpiRow: { flexDirection: 'row', gap: 12, marginBottom: 18 },
+  kpiRow: { flexDirection: 'row', gap: 12, marginBottom: 12 },
+  quickRow: { flexDirection: 'row', gap: 10, marginBottom: 18 },
   kpiCard: {
     flex: 1,
     backgroundColor: COLORS.surface,
