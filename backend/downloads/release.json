@@ -1,0 +1,10 @@
+{
+  "version": "1.0.0-beta.1",
+  "channel": "beta",
+  "updated_at": "2026-12-31",
+  "apk_available": false,
+  "apk_url": "/downloads/mykids-beta.apk",
+  "apk_size_mb": null,
+  "web_app_url": "/app/",
+  "notes": "Primeira versao Beta Teste com Modo Responsavel, Modo Crianca, tarefas recorrentes, validacao com foto em baixa resolucao, exclusao automatica de imagens, XP/niveis/premios, mesada, cofrinho de metas e avatares grandes/foto de perfil."
+}

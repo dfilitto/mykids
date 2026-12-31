@@ -7,6 +7,11 @@ O formato segue a convenção [Keep a Changelog](https://keepachangelog.com/pt-B
 ## [Unreleased]
 
 ### Added
+- **Portal Beta (`/`), App Web 24h (`/app`) e Configuração EAS APK**:
+  - Landing page oficial de Beta Teste em `backend/index.html` com status ao vivo da API, guia rápido de uso, links do projeto e detecção automática do arquivo `downloads/mykids-beta.apk`.
+  - Exportação do aplicativo React Native + Expo para Web hospedado em `https://mykids.dfilitto.com.br/app/` (`mobile/app.config.js` + script `npm run build:web-hostinger`).
+  - Configuração `mobile/eas.json` (perfil `preview` gerando `.apk` Android) e `android.package` / `ios.bundleIdentifier` em `mobile/app.json`.
+  - Guia completo de deploy, publicação de APK e Cron Job em `docs/07-deploy-beta-e-apk.md`.
 - **Avatares Grandes (Fantasia/Heróis e Pessoas) + Foto de Perfil para Pais e Crianças**:
   - Migration `backend/database/migrations/002_profile_avatars.sql` adicionando `avatar_key` e `avatar_photo_path` em `guardians` e `avatar_photo_path` em `children`.
   - Novos endpoints `PATCH /api/v1/auth/profile`, `POST /api/v1/auth/avatar-photo`, `GET /api/v1/guardians/{id}/avatar`, `POST /api/v1/children/{id}/avatar-photo` e `GET /api/v1/children/{id}/avatar`.

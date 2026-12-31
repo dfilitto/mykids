@@ -8,12 +8,14 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
+      "bundleIdentifier": "br.com.dfilitto.mykids",
       "infoPlist": {
         "NSCameraUsageDescription": "O MyKids usa a câmera para a criança fotografar a tarefa realizada.",
         "NSPhotoLibraryUsageDescription": "O MyKids acessa a galeria caso a criança queira enviar uma foto da tarefa."
       }
     },
     "android": {
+      "package": "br.com.dfilitto.mykids",
       "adaptiveIcon": {
         "backgroundColor": "#EEF2FF",
         "foregroundImage": "./assets/android-icon-foreground.png",

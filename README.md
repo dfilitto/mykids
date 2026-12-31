@@ -64,6 +64,14 @@ MyKids/
 
 ---
 
+## Links Públicos (Ambiente Beta)
+
+- **Página Inicial (Beta Teste & Download APK)**: https://mykids.dfilitto.com.br/
+- **Versão Web do App (Celular / PC 24h)**: https://mykids.dfilitto.com.br/app/
+- **Status da API REST**: https://mykids.dfilitto.com.br/api/v1/health
+
+---
+
 ## Documentação do Projeto
 
 1. [01 — Visão do Produto, Requisitos e Regras de Negócio](docs/01-visao-e-requisitos.md)
@@ -72,8 +80,9 @@ MyKids/
 4. [04 — Mapa de Telas, Fluxos e Diretrizes de UX](docs/04-telas-e-fluxos-ux.md)
 5. [05 — Roadmap, Fases e Checklist de Etapas](docs/05-roadmap-e-etapas.md)
 6. [06 — Guia de GitHub, Branches e Commits](docs/06-guia-github-e-fluxo.md)
-7. [Diário de Etapas](docs/diario-de-etapas.md)
-8. [Schema SQL MySQL](backend/database/schema.sql)
+7. [07 — Deploy Beta na Hostinger, Web App e APK Android](docs/07-deploy-beta-e-apk.md)
+8. [Diário de Etapas](docs/diario-de-etapas.md)
+9. [Schema SQL MySQL](backend/database/schema.sql)
 
 ---
 
@@ -94,5 +103,5 @@ npx expo start
 
 - **Fase 0 — Fundação, Documentação e Modelagem**: Concluída
 - **Fases 1, 2 e 3 — Backend API REST v1.0.0 (PHP 8+ / MySQL Hostinger)**: Concluídas e online em `https://mykids.dfilitto.com.br/api/v1`
-- **Fases 4, 5 e 6 — App Mobile React Native + Expo (JavaScript)**: Concluídas
-- **Próxima Fase**: Fase 7 — Testes ponta a ponta, Cron 15 dias no hPanel, build EAS e planejamento do CMS Web
+- **Fases 4, 5 e 6 — App Mobile React Native + Expo (JavaScript)**: Concluídas (com avatares grandes, foto de perfil e envio de fotos estável em base64)
+- **Fase 7 — Portal Beta (`/`), Web App 24h (`/app`), EAS APK Config e Documentação**: Em conclusão (pronto para gerar o `.apk` via `npm run build:apk` e ativar Cron 15 dias no hPanel)

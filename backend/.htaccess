@@ -5,6 +5,12 @@ Options -Indexes
     Require all denied
 </FilesMatch>
 
+# Tipo MIME correto e download forcado para arquivos APK Android
+AddType application/vnd.android.package-archive .apk
+<FilesMatch "\.apk$">
+    Header set Content-Disposition "attachment"
+</FilesMatch>
+
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
@@ -15,7 +21,15 @@ Options -Indexes
     # Bloqueia acesso direto as pastas internas da aplicacao
     RewriteRule ^(src|storage|database|scripts|cron|vendor)(/|$) - [F,L,NC]
 
-    # Encaminha requisicoes da API (e raiz enquanto nao houver CMS) para public/index.php
+    # Encaminha requisicoes da API para public/index.php
     RewriteRule ^api(/.*)?$ public/index.php [L,QSA]
-    RewriteRule ^$ public/index.php [L,QSA]
+
+    # Redireciona /app sem barra para /app/ para resolver assets relativos corretamente
+    RewriteRule ^app$ /app/ [R=301,L]
+
+    # Fallback SPA para /app/* quando o arquivo estatico nao existir
+    RewriteCond %{REQUEST_URI} ^/app/
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^app/.*$ app/index.html [L]
 </IfModule>

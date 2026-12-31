@@ -15,7 +15,7 @@ Este roadmap organiza o desenvolvimento do **MyKids** em **7 fases (Milestones n
 | **Fase 4** | `M4: Mobile Base, Auth & Perfis` | Setup Expo (JavaScript + React Navigation), login responsável, login código infantil, modo compartilhado + PIN | Concluída |
 | **Fase 5** | `M5: Mobile Tarefas & Fotos` | Painel responsável (criar tarefas + aprovar com foto) e painel criança (hoje/semana + câmera + compressão + placeholder) | Concluída |
 | **Fase 6** | `M6: Mobile Gamificacao & Finanças` | Níveis/XP/Prêmios, carteira de coins, extrato, resgate de mesada, cofrinho de metas e push notifications | Concluída |
-| **Fase 7** | `M7: Deploy Hostinger, Testes & Preparo CMS` | Guia de deploy Hostinger (API + MySQL + Cron), testes ponta a ponta, build Expo EAS e backlog do futuro CMS | Pendente |
+| **Fase 7** | `M7: Deploy Hostinger, Testes & Preparo CMS` | Portal Beta (`/`), Web App (`/app`), config EAS APK, Cron 15 dias e preparo CMS | Em andamento |
 
 ---
 
@@ -72,7 +72,8 @@ Este roadmap organiza o desenvolvimento do **MyKids** em **7 fases (Milestones n
 - [x] Integrar registro seguro de Expo Push Notifications
 
 ### Fase 7 — Deploy Hostinger, Testes & Futuro CMS (`M7`)
-- [ ] Documentar e executar checklist de deploy na Hostinger (upload API, `.htaccess`, `.env`, importação SQL e configuração do Cron Job)
-- [ ] Executar bateria de testes ponta a ponta (cenários de segurança, fuso horário, exclusão de fotos, estorno de resgate e cofrinho)
-- [ ] Configurar build mobile (Expo EAS Preview/APK)
+- [x] Documentar e executar deploy na Hostinger (API PHP, `.htaccess`, `.env`, migrations MySQL e guia do Cron Job em `docs/07-deploy-beta-e-apk.md`)
+- [x] Publicar Landing Page Beta (`https://mykids.dfilitto.com.br/`) e App Web 24h (`https://mykids.dfilitto.com.br/app/`)
+- [x] Configurar build mobile Expo EAS (`mobile/eas.json` com perfil `preview` gerando `.apk` Android)
+- [ ] Gerar e subir `backend/downloads/mykids-beta.apk` + agendar Cron Job de 15 dias no hPanel Hostinger
 - [ ] Especificar Fase 8 (CMS Web Admin) aproveitando a API `/api/v1`
