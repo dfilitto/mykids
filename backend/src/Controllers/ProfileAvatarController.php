@@ -89,12 +89,17 @@ final class ProfileAvatarController
         $guardianId = (int) $request->auth['guardian_id'];
         $familyId = (int) $request->auth['family_id'];
 
-        if (!isset($_FILES['photo']) || !is_array($_FILES['photo'])) {
-            Response::error('PHOTO_REQUIRED', 'Envie uma foto valida no campo photo.', 422);
+        $hasFile = isset($_FILES['photo']) && is_array($_FILES['photo']);
+        $photoBase64 = is_string($request->input('photo_base64')) ? trim((string) $request->input('photo_base64')) : '';
+
+        if (!$hasFile && $photoBase64 === '') {
+            Response::error('PHOTO_REQUIRED', 'Envie uma foto valida no campo photo ou photo_base64.', 422);
         }
 
         try {
-            $stored = PhotoStorageService::storeAvatarPhoto($_FILES['photo'], $familyId);
+            $stored = $hasFile
+                ? PhotoStorageService::storeAvatarPhoto($_FILES['photo'], $familyId)
+                : PhotoStorageService::storeBase64AvatarPhoto($photoBase64, $familyId);
         } catch (RuntimeException $e) {
             Response::error('INVALID_PHOTO', $e->getMessage(), 422);
         }
@@ -137,8 +142,11 @@ final class ProfileAvatarController
         $familyId = (int) $request->auth['family_id'];
         $guardianId = (int) $request->auth['guardian_id'];
 
-        if (!isset($_FILES['photo']) || !is_array($_FILES['photo'])) {
-            Response::error('PHOTO_REQUIRED', 'Envie uma foto valida no campo photo.', 422);
+        $hasFile = isset($_FILES['photo']) && is_array($_FILES['photo']);
+        $photoBase64 = is_string($request->input('photo_base64')) ? trim((string) $request->input('photo_base64')) : '';
+
+        if (!$hasFile && $photoBase64 === '') {
+            Response::error('PHOTO_REQUIRED', 'Envie uma foto valida no campo photo ou photo_base64.', 422);
         }
 
         $pdo = Database::connection();
@@ -151,7 +159,9 @@ final class ProfileAvatarController
         }
 
         try {
-            $stored = PhotoStorageService::storeAvatarPhoto($_FILES['photo'], $familyId);
+            $stored = $hasFile
+                ? PhotoStorageService::storeAvatarPhoto($_FILES['photo'], $familyId)
+                : PhotoStorageService::storeBase64AvatarPhoto($photoBase64, $familyId);
         } catch (RuntimeException $e) {
             Response::error('INVALID_PHOTO', $e->getMessage(), 422);
         }

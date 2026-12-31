@@ -56,10 +56,14 @@ async function request(path, { method = 'GET', body = null, token = undefined, i
       body: payload,
     });
   } catch (networkErr) {
-    throw new ApiError('Não foi possível conectar ao servidor MyKids. Verifique sua internet.', {
-      status: 0,
-      code: 'NETWORK_ERROR',
-    });
+    const detail = networkErr?.message ? ` (${networkErr.message})` : '';
+    throw new ApiError(
+      `Não foi possível conectar ao servidor MyKids. Verifique sua internet.${detail}`,
+      {
+        status: 0,
+        code: 'NETWORK_ERROR',
+      }
+    );
   }
 
   const text = await response.text();
@@ -117,6 +121,12 @@ export const api = {
   me: (tokenOverride) => request('/auth/me', { token: tokenOverride }),
   updateGuardianProfile: (payload) => request('/auth/profile', { method: 'PATCH', body: payload }),
   async uploadGuardianAvatarPhoto(photo) {
+    if (photo?.base64) {
+      return request('/auth/avatar-photo', {
+        method: 'POST',
+        body: { photo_base64: photo.base64 },
+      });
+    }
     const formData = new FormData();
     if (Platform.OS === 'web') {
       const res = await fetch(photo.uri);
@@ -147,6 +157,12 @@ export const api = {
   regenerateChildCode: (childId) =>
     request(`/children/${childId}/regenerate-code`, { method: 'POST' }),
   async uploadChildAvatarPhoto(childId, photo) {
+    if (photo?.base64) {
+      return request(`/children/${childId}/avatar-photo`, {
+        method: 'POST',
+        body: { photo_base64: photo.base64 },
+      });
+    }
     const formData = new FormData();
     if (Platform.OS === 'web') {
       const res = await fetch(photo.uri);
@@ -198,6 +214,17 @@ export const api = {
     request(`/children/${childId}/schedule${query ? `?${query}` : ''}`),
 
   async submitTask(taskId, { photo, childNote }) {
+    // Envia via JSON base64 comprimido (evita bug de FormData + fetch no React Native Android)
+    if (!photo || photo.base64) {
+      return request(`/tasks/${taskId}/submit`, {
+        method: 'POST',
+        body: {
+          child_note: childNote && childNote.trim() ? childNote.trim() : null,
+          photo_base64: photo?.base64 || null,
+        },
+      });
+    }
+
     const formData = new FormData();
     if (childNote && childNote.trim()) {
       formData.append('child_note', childNote.trim());

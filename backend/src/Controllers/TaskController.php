@@ -359,8 +359,10 @@ final class TaskController
 
         $requiresPhoto = (bool) $tpl['requires_photo'];
         $hasPhotoFile = isset($_FILES['photo']) && is_array($_FILES['photo']) && (int) ($_FILES['photo']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
+        $photoBase64 = is_string($request->input('photo_base64')) ? trim((string) $request->input('photo_base64')) : '';
+        $hasPhoto = $hasPhotoFile || $photoBase64 !== '';
 
-        if ($requiresPhoto && !$hasPhotoFile) {
+        if ($requiresPhoto && !$hasPhoto) {
             Response::error('PHOTO_REQUIRED', 'Tire ou envie uma foto comprovando a tarefa realizada.', 422);
         }
 
@@ -368,6 +370,12 @@ final class TaskController
         if ($hasPhotoFile) {
             try {
                 $storedPhoto = PhotoStorageService::storeUploadedPhoto($_FILES['photo'], $familyId);
+            } catch (RuntimeException $e) {
+                Response::error('INVALID_PHOTO', $e->getMessage(), 422);
+            }
+        } elseif ($photoBase64 !== '') {
+            try {
+                $storedPhoto = PhotoStorageService::storeBase64TaskPhoto($photoBase64, $familyId);
             } catch (RuntimeException $e) {
                 Response::error('INVALID_PHOTO', $e->getMessage(), 422);
             }

@@ -21,6 +21,80 @@ final class PhotoStorageService
     }
 
     /**
+     * Valida e salva foto enviada em base64 (JSON) para tarefa.
+     *
+     * @return array{relative_path: string, mime: string, size: int}
+     */
+    public static function storeBase64TaskPhoto(string $base64Input, int $familyId): array
+    {
+        return self::storeBase64InSubdir($base64Input, 'family_' . $familyId);
+    }
+
+    /**
+     * Valida e salva foto de perfil enviada em base64 (JSON).
+     *
+     * @return array{relative_path: string, mime: string, size: int}
+     */
+    public static function storeBase64AvatarPhoto(string $base64Input, int $familyId): array
+    {
+        return self::storeBase64InSubdir($base64Input, 'avatars/family_' . $familyId);
+    }
+
+    /**
+     * @return array{relative_path: string, mime: string, size: int}
+     */
+    private static function storeBase64InSubdir(string $base64Input, string $subDir): array
+    {
+        $clean = trim($base64Input);
+        if (str_contains($clean, ',')) {
+            $parts = explode(',', $clean, 2);
+            $clean = trim($parts[1]);
+        }
+
+        $binary = base64_decode($clean, true);
+        if ($binary === false || $binary === '') {
+            throw new RuntimeException('Dados da foto em base64 invalidos.');
+        }
+
+        $size = strlen($binary);
+        $maxBytes = Env::int('MAX_PHOTO_BYTES', 524288); // 512 KB padrao
+        if ($size <= 0 || $size > $maxBytes) {
+            $maxKb = (int) round($maxBytes / 1024);
+            throw new RuntimeException("A foto deve ter no maximo {$maxKb} KB (envie em baixa resolucao).");
+        }
+
+        $finfo = new \finfo(FILEINFO_MIME_TYPE);
+        $mime = (string) $finfo->buffer($binary);
+        if (!isset(self::ALLOWED_MIMES[$mime])) {
+            throw new RuntimeException('Formato de imagem nao suportado. Use JPEG, WebP ou PNG.');
+        }
+
+        if (@getimagesizefromstring($binary) === false) {
+            throw new RuntimeException('Os dados enviados nao correspondem a uma imagem valida.');
+        }
+
+        $ext = self::ALLOWED_MIMES[$mime];
+        $targetDir = self::uploadsBaseDir() . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $subDir);
+
+        if (!is_dir($targetDir) && !@mkdir($targetDir, 0755, true) && !is_dir($targetDir)) {
+            throw new RuntimeException('Nao foi possivel criar o diretorio de armazenamento de fotos.');
+        }
+
+        $filename = bin2hex(random_bytes(16)) . '.' . $ext;
+        $fullPath = $targetDir . DIRECTORY_SEPARATOR . $filename;
+
+        if (@file_put_contents($fullPath, $binary) === false) {
+            throw new RuntimeException('Nao foi possivel salvar a foto no servidor.');
+        }
+
+        return [
+            'relative_path' => $subDir . '/' . $filename,
+            'mime' => $mime,
+            'size' => $size,
+        ];
+    }
+
+    /**
      * Valida e salva a foto de perfil (responsavel ou crianca) em storage/uploads/avatars.
      *
      * @param array<string, mixed> $file Entrada de $_FILES['photo']

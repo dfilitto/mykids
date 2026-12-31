@@ -10,10 +10,12 @@ async function compressImage(asset, { maxWidth = 800, compress = 0.55, prefix = 
   const manipulated = await ImageManipulator.manipulateAsync(asset.uri, actions, {
     compress,
     format: ImageManipulator.SaveFormat.JPEG,
+    base64: true,
   });
 
   return {
     uri: manipulated.uri,
+    base64: manipulated.base64 || null,
     width: manipulated.width,
     height: manipulated.height,
     name: `${prefix}_${Date.now()}.jpg`,
