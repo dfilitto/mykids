@@ -76,3 +76,14 @@ Registro cronológico de decisões, entregas e avanços do projeto.
 - Criado componente `AvatarSelector` com 20 avatares grandes ilustrados (**Fantasia & Heróis** e **Pessoas**) + opção de tirar/escolher **foto real** (comprimida 1:1) tanto para o responsável quanto para as crianças.
 - Adicionada edição completa de perfil para pais (`Família → Perfil/PIN`) e para crianças (`Família → Filhos → Editar / Foto`).
 - Corrigido fluxo de criação de tarefas (`GuardianTasksScreen`) com botão proeminente, banner orientando cadastro de filho quando a lista está vazia, erros inline, alertas multiplataforma (`mobile/src/services/feedback.js`) e migração global para `SafeAreaView` do `react-native-safe-area-context`.
+
+---
+
+## 2026-12-31 — Correção de Upload Android + Portal Beta, App Web 24h e Config EAS APK
+
+### Entregas Realizadas
+- Corrigida barra inferior no Android com `useSafeAreaInsets()` e adicionado atalho direto **`📋 Cadastrar / Ver Tarefas`** na tela inicial do responsável.
+- Corrigido envio de fotos no React Native Android migrando uploads de tarefas e fotos de perfil para JSON `photo_base64` comprimido (evitando bug de `FormData` + `fetch()` no Android), mantendo compatibilidade com `multipart/form-data` no PHP.
+- Criada Landing Page Beta em `backend/index.html` (`https://mykids.dfilitto.com.br/`) com selo Beta Teste, status ao vivo da API, explicação de privacidade das fotos, guia rápido em 4 passos, link do GitHub e detecção automática de `downloads/mykids-beta.apk`.
+- Publicada versão Web 24h do app Expo em `https://mykids.dfilitto.com.br/app/` (`mobile/app.config.js` + `npm run build:web-hostinger`) e regras SPA/APK no `backend/.htaccess`.
+- Configurado `mobile/eas.json` (`preview` gerando `.apk` Android) e criado guia completo `docs/07-deploy-beta-e-apk.md`.

@@ -16,6 +16,8 @@ mobile/.env
 
 # Backend PHP & Storage
 backend/vendor/
+backend/app/
+backend/downloads/*.apk
 backend/storage/uploads/*
 !backend/storage/uploads/.gitkeep
 backend/storage/logs/*

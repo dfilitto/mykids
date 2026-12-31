@@ -27,7 +27,9 @@
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "build:web-hostinger": "node -e \"process.env.EXPO_WEB_BASE_URL='/app'; require('child_process').execSync('npx expo export --platform web --output-dir ../backend/app', {stdio:'inherit'})\"",
+    "build:apk": "npx eas-cli build --platform android --profile preview"
   },
   "private": true
 }
