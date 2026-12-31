@@ -66,3 +66,13 @@ Registro cronológico de decisões, entregas e avanços do projeto.
 
 ### Próximo Passo
 - Testar o aplicativo ponta a ponta via **Expo Go** no celular / **Expo Web** conectado ao servidor real na Hostinger e finalizar a **Fase 7** (configuração do Cron de 15 dias no hPanel, polimento e planejamento do CMS Web).
+
+---
+
+## 2026-12-31 — Melhorias de UX: Tarefas, Avatares Grandes (Fantasia/Pessoas) e Foto de Perfil
+
+### Entregas Realizadas
+- Aplicada migration `002_profile_avatars.sql` na Hostinger (`guardians.avatar_key`, `guardians.avatar_photo_path` e `children.avatar_photo_path`) e publicado `ProfileAvatarController` via FTP.
+- Criado componente `AvatarSelector` com 20 avatares grandes ilustrados (**Fantasia & Heróis** e **Pessoas**) + opção de tirar/escolher **foto real** (comprimida 1:1) tanto para o responsável quanto para as crianças.
+- Adicionada edição completa de perfil para pais (`Família → Perfil/PIN`) e para crianças (`Família → Filhos → Editar / Foto`).
+- Corrigido fluxo de criação de tarefas (`GuardianTasksScreen`) com botão proeminente, banner orientando cadastro de filho quando a lista está vazia, erros inline, alertas multiplataforma (`mobile/src/services/feedback.js`) e migração global para `SafeAreaView` do `react-native-safe-area-context`.

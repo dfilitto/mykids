@@ -1,12 +1,14 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { api } from '../services/api';
 import { COLORS, getAvatarMeta } from '../theme/theme';
 
 export function Card({ children, style }) {
@@ -118,20 +120,78 @@ export function ProgressBar({ percent = 0, color = COLORS.xp, height = 10, bg = 
   );
 }
 
-export function AvatarCircle({ avatarKey, size = 48 }) {
+export function AvatarCircle({ avatarKey, photoUrl = null, localPhotoUri = null, size = 60, showAccent = true }) {
   const meta = getAvatarMeta(avatarKey);
+  const [loadedUri, setLoadedUri] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    if (localPhotoUri) {
+      setLoadedUri(localPhotoUri);
+      return;
+    }
+    if (!photoUrl) {
+      setLoadedUri(null);
+      return;
+    }
+
+    api
+      .fetchProtectedImage(photoUrl)
+      .then((uri) => {
+        if (active) setLoadedUri(uri);
+      })
+      .catch(() => {
+        if (active) setLoadedUri(null);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [photoUrl, localPhotoUri]);
+
+  const badgeSize = Math.max(18, Math.round(size * 0.34));
+
   return (
-    <View
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size / 2,
-        backgroundColor: meta.bg,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <Text style={{ fontSize: Math.round(size * 0.54) }}>{meta.emoji}</Text>
+    <View style={{ width: size, height: size, position: 'relative' }}>
+      <View
+        style={{
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor: meta.bg,
+          borderWidth: 2.5,
+          borderColor: meta.ring || COLORS.parentPrimary,
+          alignItems: 'center',
+          justifyContent: 'center',
+          overflow: 'hidden',
+        }}
+      >
+        {loadedUri ? (
+          <Image source={{ uri: loadedUri }} style={{ width: size, height: size }} resizeMode="cover" />
+        ) : (
+          <Text style={{ fontSize: Math.round(size * 0.56) }}>{meta.emoji}</Text>
+        )}
+      </View>
+
+      {!loadedUri && showAccent && meta.accent && size >= 50 ? (
+        <View
+          style={{
+            position: 'absolute',
+            right: -2,
+            bottom: -2,
+            width: badgeSize,
+            height: badgeSize,
+            borderRadius: badgeSize / 2,
+            backgroundColor: '#FFFFFF',
+            borderWidth: 1.5,
+            borderColor: meta.ring || COLORS.border,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Text style={{ fontSize: Math.round(badgeSize * 0.58) }}>{meta.accent}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }

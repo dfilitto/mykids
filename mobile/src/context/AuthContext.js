@@ -78,15 +78,24 @@ export function AuthProvider({ children }) {
   }, [hydrateFromToken]);
 
   const registerGuardian = useCallback(
-    async ({ name, email, password, familyName }) => {
+    async ({ name, email, password, familyName, avatarKey, avatarPhoto }) => {
       const data = await api.register({
         name,
         email,
         password,
         family_name: familyName,
+        avatar_key: avatarKey || 'person_mom',
         timezone: 'America/Sao_Paulo',
       });
       await hydrateFromToken(data.access_token, data.access_token, 'guardian');
+      if (avatarPhoto?.uri) {
+        try {
+          await api.uploadGuardianAvatarPhoto(avatarPhoto);
+          await hydrateFromToken(data.access_token, data.access_token, 'guardian');
+        } catch {
+          // Conta ja criada com sucesso; usuario pode reenviar a foto depois em Familia -> PIN/Conta
+        }
+      }
       return data;
     },
     [hydrateFromToken]

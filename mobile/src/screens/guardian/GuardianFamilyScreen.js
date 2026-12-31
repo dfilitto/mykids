@@ -1,18 +1,20 @@
 import React, { useCallback, useState } from 'react';
 import {
-  Alert,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   RefreshControl,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { useAuth } from '../../context/AuthContext';
 import { api, API_BASE_URL } from '../../services/api';
+import { confirmDialog, showAlert } from '../../services/feedback';
 import {
   AvatarCircle,
   Card,
@@ -21,8 +23,8 @@ import {
   PrimaryButton,
   StatusBadge,
 } from '../../components/Ui';
+import { AvatarSelector } from '../../components/AvatarSelector';
 import {
-  AVATARS,
   COLORS,
   REWARD_ICONS,
   formatBrlFromCents,
@@ -43,11 +45,21 @@ export function GuardianFamilyScreen() {
   const [coinsPerBrl, setCoinsPerBrl] = useState(String(family?.coins_per_brl || 10));
   const [minRedemption, setMinRedemption] = useState(String(family?.min_redemption_coins || 50));
 
-  // Modal Novo Filho
+  // Modal Criar / Editar Filho (com avatares grandes + foto)
   const [childModal, setChildModal] = useState(false);
+  const [editingChild, setEditingChild] = useState(null);
   const [childName, setChildName] = useState('');
   const [childNickname, setChildNickname] = useState('');
-  const [childAvatar, setChildAvatar] = useState('avatar_astronaut');
+  const [childAvatar, setChildAvatar] = useState('fantasy_warrior');
+  const [childPhotoFile, setChildPhotoFile] = useState(null);
+  const [childClearPhoto, setChildClearPhoto] = useState(false);
+
+  // Modal Perfil do Responsavel (Avatar grande + foto)
+  const [profileModal, setProfileModal] = useState(false);
+  const [parentName, setParentName] = useState(guardian?.name || '');
+  const [parentAvatar, setParentAvatar] = useState(guardian?.avatar_key || 'person_mom');
+  const [parentPhotoFile, setParentPhotoFile] = useState(null);
+  const [parentClearPhoto, setParentClearPhoto] = useState(false);
 
   // Modal Novo Premio
   const [rewardModal, setRewardModal] = useState(false);
@@ -82,7 +94,7 @@ export function GuardianFamilyScreen() {
       setCoinsPerBrl(String(famRes.coins_per_brl || 10));
       setMinRedemption(String(famRes.min_redemption_coins || 50));
     } catch (e) {
-      Alert.alert('Erro', e.message || 'Erro ao carregar dados da família.');
+      showAlert('Erro', e.message || 'Erro ao carregar dados da família.');
     } finally {
       setRefreshing(false);
     }
@@ -94,52 +106,122 @@ export function GuardianFamilyScreen() {
     }, [loadAll])
   );
 
-  const handleCreateChild = async () => {
+  const openNewChildModal = () => {
+    setEditingChild(null);
+    setChildName('');
+    setChildNickname('');
+    setChildAvatar('fantasy_warrior');
+    setChildPhotoFile(null);
+    setChildClearPhoto(false);
+    setChildModal(true);
+  };
+
+  const openEditChildModal = (kid) => {
+    setEditingChild(kid);
+    setChildName(kid.name || '');
+    setChildNickname(kid.nickname || '');
+    setChildAvatar(kid.avatar_key || 'fantasy_warrior');
+    setChildPhotoFile(null);
+    setChildClearPhoto(false);
+    setChildModal(true);
+  };
+
+  const openParentProfileModal = () => {
+    setParentName(guardian?.name || '');
+    setParentAvatar(guardian?.avatar_key || 'person_mom');
+    setParentPhotoFile(null);
+    setParentClearPhoto(false);
+    setProfileModal(true);
+  };
+
+  const handleSaveChild = async () => {
     if (childName.trim().length < 2) {
-      Alert.alert('Atenção', 'Informe o nome da criança.');
+      showAlert('Atenção', 'Informe o nome da criança.');
       return;
     }
     setSaving(true);
     try {
-      const created = await api.createChild({
-        name: childName.trim(),
-        nickname: childNickname.trim() || null,
-        avatar_key: childAvatar,
-      });
+      let targetChildId = editingChild?.id;
+      let createdCode = null;
+
+      if (editingChild) {
+        await api.updateChild(editingChild.id, {
+          name: childName.trim(),
+          nickname: childNickname.trim() || null,
+          avatar_key: childAvatar,
+          clear_photo: childClearPhoto,
+        });
+      } else {
+        const created = await api.createChild({
+          name: childName.trim(),
+          nickname: childNickname.trim() || null,
+          avatar_key: childAvatar,
+        });
+        targetChildId = created.id;
+        createdCode = created.access_code;
+      }
+
+      if (childPhotoFile?.uri && targetChildId) {
+        await api.uploadChildAvatarPhoto(targetChildId, childPhotoFile);
+      }
+
       setChildModal(false);
-      setChildName('');
-      setChildNickname('');
-      Alert.alert(
-        'Filho cadastrado!',
-        `Código de acesso de ${created.nickname || created.name}: ${created.access_code}`
-      );
-      loadAll();
+      await loadAll();
+
+      if (createdCode) {
+        showAlert(
+          'Filho cadastrado!',
+          `Código de acesso de ${childNickname.trim() || childName.trim()}: ${createdCode}`
+        );
+      } else {
+        showAlert('Perfil atualizado!', 'As alterações da criança foram salvas.');
+      }
     } catch (e) {
-      Alert.alert('Erro', e.message);
+      showAlert('Erro', e.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveParentProfile = async () => {
+    if (parentName.trim().length < 2) {
+      showAlert('Atenção', 'Informe seu nome.');
+      return;
+    }
+    setSaving(true);
+    try {
+      await api.updateGuardianProfile({
+        name: parentName.trim(),
+        avatar_key: parentAvatar,
+        clear_photo: parentClearPhoto,
+      });
+      if (parentPhotoFile?.uri) {
+        await api.uploadGuardianAvatarPhoto(parentPhotoFile);
+      }
+      await refreshSession();
+      setProfileModal(false);
+      showAlert('Perfil atualizado!', 'Seu avatar/foto foi salvo com sucesso.');
+    } catch (e) {
+      showAlert('Erro', e.message);
     } finally {
       setSaving(false);
     }
   };
 
   const handleRegenerateCode = (kid) => {
-    Alert.alert(
+    confirmDialog(
       'Gerar novo código?',
       `O código antigo (${kid.access_code}) deixará de funcionar e o celular de ${kid.nickname || kid.name} precisará logar com o novo código.`,
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Gerar Novo',
-          onPress: async () => {
-            try {
-              const res = await api.regenerateChildCode(kid.id);
-              Alert.alert('Novo código gerado', `Código atual: ${res.access_code}`);
-              loadAll();
-            } catch (e) {
-              Alert.alert('Erro', e.message);
-            }
-          },
-        },
-      ]
+      async () => {
+        try {
+          const res = await api.regenerateChildCode(kid.id);
+          showAlert('Novo código gerado', `Código atual: ${res.access_code}`);
+          loadAll();
+        } catch (e) {
+          showAlert('Erro', e.message);
+        }
+      },
+      'Gerar Novo'
     );
   };
 
@@ -151,9 +233,9 @@ export function GuardianFamilyScreen() {
         min_redemption_coins: Number(minRedemption) || 50,
       });
       await refreshSession();
-      Alert.alert('Salvo!', 'Regras da mesada atualizadas.');
+      showAlert('Salvo!', 'Regras da mesada atualizadas.');
     } catch (e) {
-      Alert.alert('Erro', e.message);
+      showAlert('Erro', e.message);
     } finally {
       setSaving(false);
     }
@@ -162,7 +244,7 @@ export function GuardianFamilyScreen() {
   const handleReviewRedemption = async (req, decision) => {
     try {
       await api.reviewRedemption(req.id, { decision });
-      Alert.alert(
+      showAlert(
         'Atualizado',
         decision === 'paid'
           ? 'Resgate marcado como pago!'
@@ -172,7 +254,7 @@ export function GuardianFamilyScreen() {
       );
       loadAll();
     } catch (e) {
-      Alert.alert('Erro', e.message);
+      showAlert('Erro', e.message);
     }
   };
 
@@ -186,10 +268,10 @@ export function GuardianFamilyScreen() {
       });
       setBonusChild(null);
       setBonusDesc('');
-      Alert.alert('Bônus enviado!', 'As coins já entraram na carteira da criança.');
+      showAlert('Bônus enviado!', 'As coins já entraram na carteira da criança.');
       loadAll();
     } catch (e) {
-      Alert.alert('Erro', e.message);
+      showAlert('Erro', e.message);
     } finally {
       setSaving(false);
     }
@@ -197,7 +279,7 @@ export function GuardianFamilyScreen() {
 
   const handleCreateReward = async () => {
     if (rewardTitle.trim().length < 2) {
-      Alert.alert('Atenção', 'Informe o nome do prêmio.');
+      showAlert('Atenção', 'Informe o nome do prêmio.');
       return;
     }
     setSaving(true);
@@ -213,7 +295,7 @@ export function GuardianFamilyScreen() {
       setRewardDesc('');
       loadAll();
     } catch (e) {
-      Alert.alert('Erro', e.message);
+      showAlert('Erro', e.message);
     } finally {
       setSaving(false);
     }
@@ -222,16 +304,16 @@ export function GuardianFamilyScreen() {
   const handleDeliverReward = async (unlocked) => {
     try {
       await api.deliverUnlockedReward(unlocked.id);
-      Alert.alert('Prêmio entregue!', `${unlocked.title} marcado como entregue.`);
+      showAlert('Prêmio entregue!', `${unlocked.title} marcado como entregue.`);
       loadAll();
     } catch (e) {
-      Alert.alert('Erro', e.message);
+      showAlert('Erro', e.message);
     }
   };
 
   const handleSavePin = async () => {
     if (pinInput.length !== 4) {
-      Alert.alert('PIN inválido', 'Digite exatamente 4 números.');
+      showAlert('PIN inválido', 'Digite exatamente 4 números.');
       return;
     }
     setSaving(true);
@@ -240,12 +322,12 @@ export function GuardianFamilyScreen() {
       await refreshSession();
       setPinInput('');
       setPinPassword('');
-      Alert.alert(
+      showAlert(
         'PIN salvo!',
         'Agora você já pode ativar o Modo Criança neste aparelho com segurança.'
       );
     } catch (e) {
-      Alert.alert('Erro', e.message);
+      showAlert('Erro', e.message);
     } finally {
       setSaving(false);
     }
@@ -259,7 +341,7 @@ export function GuardianFamilyScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadAll} />}
@@ -271,7 +353,7 @@ export function GuardianFamilyScreen() {
             { key: 'children', label: 'Filhos' },
             { key: 'allowance', label: 'Mesada' },
             { key: 'rewards', label: 'Prêmios' },
-            { key: 'security', label: 'PIN/Conta' },
+            { key: 'security', label: 'Perfil/PIN' },
           ].map((t) => (
             <TouchableOpacity
               key={t.key}
@@ -291,23 +373,32 @@ export function GuardianFamilyScreen() {
             <PrimaryButton
               title="+ Cadastrar Filho"
               color={COLORS.parentPrimary}
-              onPress={() => setChildModal(true)}
+              onPress={openNewChildModal}
               style={{ marginBottom: 14 }}
             />
 
             {childrenList.length === 0 ? (
               <EmptyState
-                emoji="👶"
+                emoji="🧒👧"
                 title="Sem filhos cadastrados"
-                subtitle="Cadastre seu primeiro filho para gerar o código de acesso individual."
+                subtitle="Cadastre seu primeiro filho escolhendo um avatar incrível ou foto real!"
               />
             ) : (
               childrenList.map((kid) => (
                 <Card key={kid.id}>
                   <View style={styles.rowCenter}>
-                    <AvatarCircle avatarKey={kid.avatar_key} size={48} />
+                    <AvatarCircle
+                      avatarKey={kid.avatar_key}
+                      photoUrl={kid.avatar_photo_url}
+                      size={66}
+                    />
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.cardTitle}>{kid.name}</Text>
+                      <View style={styles.rowBetween}>
+                        <Text style={styles.cardTitle}>{kid.name}</Text>
+                        <TouchableOpacity onPress={() => openEditChildModal(kid)}>
+                          <Text style={styles.linkText}>Editar / Foto</Text>
+                        </TouchableOpacity>
+                      </View>
                       <Text style={styles.subText}>
                         Nível {kid.current_level} • 🪙 {kid.coins_balance} coins ({formatBrlFromCents(kid.estimated_brl_cents)})
                       </Text>
@@ -343,13 +434,13 @@ export function GuardianFamilyScreen() {
                       onPress={async () => {
                         if (!guardian?.has_pin) {
                           setSection('security');
-                          Alert.alert('Configure o PIN', 'Defina seu PIN de 4 dígitos abaixo primeiro.');
+                          showAlert('Configure o PIN', 'Defina seu PIN de 4 dígitos abaixo primeiro.');
                           return;
                         }
                         try {
                           await enterSharedChildMode(kid.id);
                         } catch (e) {
-                          Alert.alert('Erro', e.message);
+                          showAlert('Erro', e.message);
                         }
                       }}
                       style={{ flex: 1, minHeight: 40, paddingVertical: 8 }}
@@ -510,9 +601,30 @@ export function GuardianFamilyScreen() {
           </>
         ) : null}
 
-        {/* SEGURANCA / PIN */}
+        {/* PERFIL / PIN */}
         {section === 'security' ? (
           <>
+            <Card>
+              <View style={styles.rowCenter}>
+                <AvatarCircle
+                  avatarKey={guardian?.avatar_key || 'person_mom'}
+                  photoUrl={guardian?.avatar_photo_url}
+                  size={68}
+                />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.cardTitle}>{guardian?.name}</Text>
+                  <Text style={styles.subText}>{guardian?.email}</Text>
+                </View>
+              </View>
+              <PrimaryButton
+                title="Alterar Meu Avatar ou Foto 📷"
+                outline
+                color={COLORS.parentPrimary}
+                onPress={openParentProfileModal}
+                style={{ marginTop: 14 }}
+              />
+            </Card>
+
             <Card>
               <Text style={styles.cardTitle}>PIN do Modo Compartilhado</Text>
               <Text style={styles.subText}>
@@ -549,8 +661,7 @@ export function GuardianFamilyScreen() {
             </Card>
 
             <Card>
-              <Text style={styles.cardTitle}>Conta Conectada</Text>
-              <Text style={styles.subText}>{guardian?.name} ({guardian?.email})</Text>
+              <Text style={styles.cardTitle}>Conexão & Sessão</Text>
               <Text style={[styles.subText, { marginTop: 4 }]}>Servidor: {API_BASE_URL}</Text>
               <PrimaryButton
                 title="Sair da Conta"
@@ -564,45 +675,108 @@ export function GuardianFamilyScreen() {
         ) : null}
       </ScrollView>
 
-      {/* Modal Cadastrar Filho */}
-      <Modal visible={childModal} transparent animationType="fade" onRequestClose={() => setChildModal(false)}>
-        <View style={styles.backdrop}>
-          <View style={styles.modalCard}>
-            <Text style={styles.cardTitle}>Cadastrar Filho</Text>
-            <InputField
-              label="Nome"
-              value={childName}
-              onChangeText={setChildName}
-              placeholder="Ex.: Lucas Silva"
-              style={{ marginTop: 10 }}
-            />
-            <InputField
-              label="Apelido (opcional)"
-              value={childNickname}
-              onChangeText={setChildNickname}
-              placeholder="Ex.: Luquinhas"
-            />
-            <Text style={styles.codeLabel}>Escolha um Avatar</Text>
-            <View style={styles.avatarGrid}>
-              {AVATARS.map((av) => (
-                <TouchableOpacity
-                  key={av.key}
-                  onPress={() => setChildAvatar(av.key)}
-                  style={[
-                    styles.avatarPick,
-                    childAvatar === av.key && styles.avatarPickActive,
-                  ]}
-                >
-                  <Text style={{ fontSize: 26 }}>{av.emoji}</Text>
-                </TouchableOpacity>
-              ))}
+      {/* Modal Cadastrar / Editar Filho (tela cheia com scroll para avatares grandes + foto) */}
+      <Modal visible={childModal} animationType="slide" onRequestClose={() => setChildModal(false)}>
+        <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
+          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>
+                {editingChild ? 'Editar Perfil do Filho' : 'Cadastrar Filho'}
+              </Text>
+              <TouchableOpacity onPress={() => setChildModal(false)}>
+                <Text style={styles.linkText}>Cancelar</Text>
+              </TouchableOpacity>
             </View>
-            <View style={styles.btnRow}>
-              <PrimaryButton title="Cancelar" outline color={COLORS.textSecondary} onPress={() => setChildModal(false)} style={{ flex: 1 }} />
-              <PrimaryButton title="Cadastrar" color={COLORS.parentPrimary} loading={saving} onPress={handleCreateChild} style={{ flex: 1.3 }} />
+            <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+              <AvatarSelector
+                selectedKey={childAvatar}
+                onSelectKey={setChildAvatar}
+                photoUrl={!childClearPhoto ? editingChild?.avatar_photo_url : null}
+                pickedPhoto={childPhotoFile}
+                onPickPhoto={(file) => {
+                  setChildPhotoFile(file);
+                  setChildClearPhoto(false);
+                }}
+                onClearPhoto={() => {
+                  setChildPhotoFile(null);
+                  setChildClearPhoto(true);
+                }}
+                defaultCategory="fantasy"
+                accentColor={COLORS.childPrimary}
+              />
+
+              <InputField
+                label="Nome da criança"
+                value={childName}
+                onChangeText={setChildName}
+                placeholder="Ex.: Lucas Silva"
+                style={{ marginTop: 12 }}
+              />
+              <InputField
+                label="Apelido (opcional)"
+                value={childNickname}
+                onChangeText={setChildNickname}
+                placeholder="Ex.: Luquinhas"
+              />
+
+              <PrimaryButton
+                title={editingChild ? 'Salvar Alterações' : 'Cadastrar Filho'}
+                color={COLORS.parentPrimary}
+                loading={saving}
+                onPress={handleSaveChild}
+                style={{ marginTop: 8 }}
+              />
+            </ScrollView>
+          </KeyboardAvoidingView>
+        </SafeAreaView>
+      </Modal>
+
+      {/* Modal Editar Perfil / Avatar / Foto do Responsavel */}
+      <Modal visible={profileModal} animationType="slide" onRequestClose={() => setProfileModal(false)}>
+        <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
+          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Meu Perfil</Text>
+              <TouchableOpacity onPress={() => setProfileModal(false)}>
+                <Text style={styles.linkText}>Cancelar</Text>
+              </TouchableOpacity>
             </View>
-          </View>
-        </View>
+            <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+              <AvatarSelector
+                selectedKey={parentAvatar}
+                onSelectKey={setParentAvatar}
+                photoUrl={!parentClearPhoto ? guardian?.avatar_photo_url : null}
+                pickedPhoto={parentPhotoFile}
+                onPickPhoto={(file) => {
+                  setParentPhotoFile(file);
+                  setParentClearPhoto(false);
+                }}
+                onClearPhoto={() => {
+                  setParentPhotoFile(null);
+                  setParentClearPhoto(true);
+                }}
+                defaultCategory="people"
+                accentColor={COLORS.parentPrimary}
+              />
+
+              <InputField
+                label="Seu nome"
+                value={parentName}
+                onChangeText={setParentName}
+                placeholder="Seu nome"
+                style={{ marginTop: 12 }}
+              />
+
+              <PrimaryButton
+                title="Salvar Meu Perfil"
+                color={COLORS.parentPrimary}
+                loading={saving}
+                onPress={handleSaveParentProfile}
+                style={{ marginTop: 8 }}
+              />
+            </ScrollView>
+          </KeyboardAvoidingView>
+        </SafeAreaView>
       </Modal>
 
       {/* Modal Novo Premio */}
@@ -681,7 +855,7 @@ export function GuardianFamilyScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.background },
-  scroll: { padding: 18, paddingBottom: 32 },
+  scroll: { padding: 18, paddingBottom: 36 },
   title: { fontSize: 23, fontWeight: '900', color: COLORS.text, marginBottom: 14 },
   subTabs: {
     flexDirection: 'row',
@@ -713,6 +887,17 @@ const styles = StyleSheet.create({
   linkText: { fontSize: 13, fontWeight: '700', color: COLORS.parentPrimary },
   moneyBig: { fontSize: 16, fontWeight: '900', color: COLORS.success, marginTop: 2 },
   btnRow: { flexDirection: 'row', gap: 10 },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+    backgroundColor: COLORS.surface,
+  },
+  modalTitle: { fontSize: 18, fontWeight: '800', color: COLORS.text },
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(15, 23, 42, 0.55)',

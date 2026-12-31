@@ -1,17 +1,17 @@
 import React, { useCallback, useState } from 'react';
 import {
-  Alert,
   Modal,
   RefreshControl,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Switch,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { api } from '../../services/api';
+import { showAlert } from '../../services/feedback';
 import {
   AvatarCircle,
   Card,
@@ -39,7 +39,7 @@ export function ApprovalQueueScreen() {
       const data = await api.getPendingReviews();
       setItems(data.items || []);
     } catch (e) {
-      Alert.alert('Erro', e.message || 'Falha ao carregar fila de aprovação.');
+      showAlert('Erro', e.message || 'Falha ao carregar fila de aprovação.');
     } finally {
       setRefreshing(false);
     }
@@ -65,10 +65,10 @@ export function ApprovalQueueScreen() {
       if (res.unlocked_rewards?.length) {
         msg += `\n🏆 Prêmio desbloqueado: ${res.unlocked_rewards.map((r) => r.title).join(', ')}`;
       }
-      Alert.alert('Tarefa Aprovada!', msg);
+      showAlert('Tarefa Aprovada!', msg);
       loadQueue();
     } catch (e) {
-      Alert.alert('Erro', e.message || 'Não foi possível aprovar.');
+      showAlert('Erro', e.message || 'Não foi possível aprovar.');
     } finally {
       setBusyId(null);
     }
@@ -86,20 +86,20 @@ export function ApprovalQueueScreen() {
       setRejectTarget(null);
       setReviewNote('');
       setAllowResubmit(true);
-      Alert.alert(
+      showAlert(
         'Tarefa Reprovada',
         'A foto foi removida do servidor e a criança recebeu o seu retorno.'
       );
       loadQueue();
     } catch (e) {
-      Alert.alert('Erro', e.message || 'Não foi possível reprovar.');
+      showAlert('Erro', e.message || 'Não foi possível reprovar.');
     } finally {
       setBusyId(null);
     }
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadQueue} />}
@@ -119,7 +119,11 @@ export function ApprovalQueueScreen() {
           items.map((item) => (
             <Card key={item.id}>
               <View style={styles.topRow}>
-                <AvatarCircle avatarKey={item.child.avatar_key} size={42} />
+                <AvatarCircle
+                  avatarKey={item.child.avatar_key}
+                  photoUrl={item.child.avatar_photo_url}
+                  size={54}
+                />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.childName}>
                     {item.child.nickname || item.child.name}

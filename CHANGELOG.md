@@ -7,6 +7,13 @@ O formato segue a convenção [Keep a Changelog](https://keepachangelog.com/pt-B
 ## [Unreleased]
 
 ### Added
+- **Avatares Grandes (Fantasia/Heróis e Pessoas) + Foto de Perfil para Pais e Crianças**:
+  - Migration `backend/database/migrations/002_profile_avatars.sql` adicionando `avatar_key` e `avatar_photo_path` em `guardians` e `avatar_photo_path` em `children`.
+  - Novos endpoints `PATCH /api/v1/auth/profile`, `POST /api/v1/auth/avatar-photo`, `GET /api/v1/guardians/{id}/avatar`, `POST /api/v1/children/{id}/avatar-photo` e `GET /api/v1/children/{id}/avatar`.
+  - Novo componente `AvatarSelector` com 20 avatares grandes categorizados (**Fantasia & Heróis**: Guerreiro, Heroína, Fada, Mago, Feiticeira, Elfo, Elfa, Princesa, Príncipe, Sereia, Ninja, Astronauta; **Pessoas**: Mãe, Pai, Mulher, Homem, Menina, Menino, Vovó, Vovô) + upload de foto via câmera/galeria com recorte 1:1.
+  - Edição de perfil/foto para o responsável (cadastro e aba Família → Perfil/PIN) e para crianças (cadastro e edição na aba Família → Filhos).
+### Fixed
+- Corrigido fluxo de adição de tarefas e margem superior no Android migrando todas as telas para `SafeAreaView` (`react-native-safe-area-context`), adicionando alertas multiplataforma (`feedback.js`), banner de orientação quando não há filhos cadastrados e erros inline no formulário de tarefas.
 - **Fases 4, 5 e 6 — Aplicativo Mobile em React Native + Expo (JavaScript)**:
   - Projeto Expo completo em `mobile/` conectado à API `https://mykids.dfilitto.com.br/api/v1`.
   - Autenticação para Responsável, Código Infantil (`MK-XXXXXX`) e Modo Compartilhado protegido por PIN de 4 dígitos.

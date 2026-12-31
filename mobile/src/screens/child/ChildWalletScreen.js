@@ -1,17 +1,17 @@
 import React, { useCallback, useState } from 'react';
 import {
-  Alert,
   Modal,
   RefreshControl,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
+import { showAlert } from '../../services/feedback';
 import {
   Card,
   EmptyState,
@@ -44,7 +44,7 @@ export function ChildWalletScreen() {
       setTxData(txRes);
       setRedemptions(redRes.redemptions || []);
     } catch (e) {
-      Alert.alert('Erro', e.message || 'Erro ao carregar carteira.');
+      showAlert('Erro', e.message || 'Erro ao carregar carteira.');
     } finally {
       setRefreshing(false);
     }
@@ -65,11 +65,11 @@ export function ChildWalletScreen() {
   const handleRequestRedemption = async () => {
     const qty = Number(coinsInput) || 0;
     if (qty < minRedeem) {
-      Alert.alert('Mínimo não atingido', `Você precisa de pelo menos ${minRedeem} coins para pedir resgate.`);
+      showAlert('Mínimo não atingido', `Você precisa de pelo menos ${minRedeem} coins para pedir resgate.`);
       return;
     }
     if (qty > balance) {
-      Alert.alert('Saldo insuficiente', 'Você informou mais coins do que tem disponível.');
+      showAlert('Saldo insuficiente', 'Você informou mais coins do que tem disponível.');
       return;
     }
 
@@ -82,11 +82,11 @@ export function ChildWalletScreen() {
       setRedeemOpen(false);
       setCoinsInput('');
       setNoteInput('');
-      Alert.alert('Pedido enviado! 💸', 'Seu pedido de mesada foi enviado para o responsável aprovar.');
+      showAlert('Pedido enviado! 💸', 'Seu pedido de mesada foi enviado para o responsável aprovar.');
       await loadData();
       refreshSession();
     } catch (e) {
-      Alert.alert('Ops', e.message);
+      showAlert('Ops', e.message);
     } finally {
       setSaving(false);
     }
@@ -100,7 +100,7 @@ export function ChildWalletScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadData} />}

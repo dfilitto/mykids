@@ -1,9 +1,9 @@
 import React, { useCallback, useState } from 'react';
 import {
-  Alert,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   RefreshControl,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Switch,
@@ -11,9 +11,12 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { api } from '../../services/api';
+import { confirmDialog, showAlert } from '../../services/feedback';
 import {
+  AvatarCircle,
   Card,
   EmptyState,
   InputField,
@@ -28,7 +31,7 @@ import {
   getTaskEmoji,
 } from '../../theme/theme';
 
-export function GuardianTasksScreen() {
+export function GuardianTasksScreen({ navigation }) {
   const [tasks, setTasks] = useState([]);
   const [childrenList, setChildrenList] = useState([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -45,6 +48,7 @@ export function GuardianTasksScreen() {
   const [recurrenceType, setRecurrenceType] = useState('daily'); // daily | weekly_days | once
   const [recurrenceDays, setRecurrenceDays] = useState([1, 2, 3, 4, 5]);
   const [selectedChildIds, setSelectedChildIds] = useState([]);
+  const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
 
   const loadData = useCallback(async () => {
@@ -54,7 +58,7 @@ export function GuardianTasksScreen() {
       setTasks(tasksRes.tasks || []);
       setChildrenList((kidsRes.children || []).filter((c) => c.is_active));
     } catch (e) {
-      Alert.alert('Erro', e.message || 'Falha ao carregar tarefas.');
+      showAlert('Erro', e.message || 'Falha ao carregar tarefas.');
     } finally {
       setRefreshing(false);
     }
@@ -68,7 +72,11 @@ export function GuardianTasksScreen() {
 
   const openCreateModal = () => {
     if (childrenList.length === 0) {
-      Alert.alert('Cadastre um filho primeiro', 'Vá na aba Família para cadastrar seus filhos antes de criar tarefas.');
+      showAlert(
+        'Cadastre um filho primeiro',
+        'Antes de criar tarefas, cadastre pelo menos um filho na aba Família.'
+      );
+      navigation.navigate('Familia');
       return;
     }
     setEditingTask(null);
@@ -81,6 +89,7 @@ export function GuardianTasksScreen() {
     setRecurrenceType('daily');
     setRecurrenceDays([1, 2, 3, 4, 5]);
     setSelectedChildIds(childrenList.map((c) => c.id));
+    setFormError('');
     setModalOpen(true);
   };
 
@@ -95,6 +104,7 @@ export function GuardianTasksScreen() {
     setRecurrenceType(task.recurrence_type || 'daily');
     setRecurrenceDays(task.recurrence_days?.length ? task.recurrence_days : [1, 2, 3, 4, 5]);
     setSelectedChildIds(task.child_ids || []);
+    setFormError('');
     setModalOpen(true);
   };
 
@@ -111,16 +121,17 @@ export function GuardianTasksScreen() {
   };
 
   const handleSave = async () => {
+    setFormError('');
     if (title.trim().length < 2) {
-      Alert.alert('Atenção', 'Informe o nome da tarefa.');
+      setFormError('Informe o nome da tarefa (mínimo 2 caracteres).');
       return;
     }
     if (selectedChildIds.length === 0) {
-      Alert.alert('Atenção', 'Selecione pelo menos um filho para esta tarefa.');
+      setFormError('Selecione pelo menos um filho para esta tarefa.');
       return;
     }
     if (recurrenceType === 'weekly_days' && recurrenceDays.length === 0) {
-      Alert.alert('Atenção', 'Selecione pelo menos um dia da semana.');
+      setFormError('Selecione pelo menos um dia da semana.');
       return;
     }
 
@@ -145,33 +156,27 @@ export function GuardianTasksScreen() {
       }
 
       setModalOpen(false);
-      loadData();
+      await loadData();
     } catch (e) {
-      Alert.alert('Erro', e.message || 'Falha ao salvar tarefa.');
+      setFormError(e.message || 'Falha ao salvar tarefa.');
     } finally {
       setSaving(false);
     }
   };
 
   const handleArchive = (task) => {
-    Alert.alert(
+    confirmDialog(
       'Arquivar tarefa?',
       `A tarefa "${task.title}" deixará de aparecer nos próximos dias, mas o histórico já concluído será preservado.`,
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Arquivar',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await api.deleteTask(task.id);
-              loadData();
-            } catch (e) {
-              Alert.alert('Erro', e.message);
-            }
-          },
-        },
-      ]
+      async () => {
+        try {
+          await api.deleteTask(task.id);
+          loadData();
+        } catch (e) {
+          showAlert('Erro', e.message);
+        }
+      },
+      'Arquivar'
     );
   };
 
@@ -181,7 +186,7 @@ export function GuardianTasksScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadData} />}
@@ -190,25 +195,40 @@ export function GuardianTasksScreen() {
           <View style={{ flex: 1 }}>
             <Text style={styles.title}>Tarefas da Família</Text>
             <Text style={styles.subtitle}>
-              Atribua tarefas para um filho ou para vários filhos ao mesmo tempo.
+              Crie atividades individuais ou compartilhadas entre seus filhos.
             </Text>
           </View>
+        </View>
+
+        {childrenList.length === 0 ? (
+          <Card style={styles.warningCard}>
+            <Text style={styles.warningTitle}>👶 Cadastre um filho antes de criar tarefas</Text>
+            <Text style={styles.warningSub}>
+              As tarefas precisam ser atribuídas a pelo menos uma criança da família.
+            </Text>
+            <PrimaryButton
+              title="Ir para Família e Cadastrar Filho"
+              color={COLORS.parentPrimary}
+              onPress={() => navigation.navigate('Familia')}
+              style={{ marginTop: 12 }}
+            />
+          </Card>
+        ) : (
           <PrimaryButton
-            title="+ Nova"
+            title="+ Adicionar Nova Tarefa"
             color={COLORS.parentPrimary}
             onPress={openCreateModal}
-            style={{ minHeight: 40, paddingVertical: 8, paddingHorizontal: 14 }}
-            textStyle={{ fontSize: 13 }}
+            style={{ marginBottom: 16 }}
           />
-        </View>
+        )}
 
         {tasks.length === 0 ? (
           <EmptyState
             emoji="📋"
             title="Nenhuma tarefa cadastrada"
             subtitle="Crie atividades como arrumar a cama, lavar a louça ou fazer a lição de casa!"
-            actionLabel="Criar Primeira Tarefa"
-            onAction={openCreateModal}
+            actionLabel={childrenList.length > 0 ? 'Criar Primeira Tarefa' : 'Cadastrar Primeiro Filho'}
+            onAction={childrenList.length > 0 ? openCreateModal : () => navigation.navigate('Familia')}
           />
         ) : (
           tasks.map((task) => (
@@ -251,150 +271,167 @@ export function GuardianTasksScreen() {
       </ScrollView>
 
       <Modal visible={modalOpen} animationType="slide" onRequestClose={() => setModalOpen(false)}>
-        <SafeAreaView style={styles.safe}>
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>
-              {editingTask ? 'Editar Tarefa' : 'Nova Tarefa'}
-            </Text>
-            <TouchableOpacity onPress={() => setModalOpen(false)}>
-              <Text style={styles.editLink}>Cancelar</Text>
-            </TouchableOpacity>
-          </View>
-
-          <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-            <InputField
-              label="Nome da tarefa"
-              value={title}
-              onChangeText={setTitle}
-              placeholder="Ex.: Lavar a louça do almoço"
-            />
-            <InputField
-              label="Instruções (opcional)"
-              value={description}
-              onChangeText={setDescription}
-              placeholder="Ex.: Lavar pratos, copos e secar a pia."
-              multiline
-            />
-
-            <Text style={styles.label}>Ícone</Text>
-            <View style={styles.chipWrap}>
-              {TASK_ICONS.map((ic) => (
-                <TouchableOpacity
-                  key={ic.key}
-                  onPress={() => setCategoryIcon(ic.key)}
-                  style={[styles.chip, categoryIcon === ic.key && styles.chipActive]}
-                >
-                  <Text style={styles.chipText}>
-                    {ic.emoji} {ic.label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
+        <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            style={{ flex: 1 }}
+          >
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>
+                {editingTask ? 'Editar Tarefa' : 'Nova Tarefa'}
+              </Text>
+              <TouchableOpacity onPress={() => setModalOpen(false)}>
+                <Text style={styles.editLink}>Cancelar</Text>
+              </TouchableOpacity>
             </View>
 
-            <View style={styles.twoCol}>
-              <InputField
-                label="Coins 🪙"
-                value={coinsReward}
-                onChangeText={(t) => setCoinsReward(t.replace(/\D/g, ''))}
-                keyboardType="number-pad"
-                style={{ flex: 1 }}
-              />
-              <InputField
-                label="XP ⚡"
-                value={xpReward}
-                onChangeText={(t) => setXpReward(t.replace(/\D/g, ''))}
-                keyboardType="number-pad"
-                style={{ flex: 1 }}
-              />
-            </View>
-
-            <Text style={styles.label}>Frequência</Text>
-            <View style={styles.chipWrap}>
-              {[
-                { key: 'daily', label: 'Todos os dias' },
-                { key: 'weekly_days', label: 'Dias da semana' },
-                { key: 'once', label: 'Só hoje (única)' },
-              ].map((opt) => (
-                <TouchableOpacity
-                  key={opt.key}
-                  onPress={() => setRecurrenceType(opt.key)}
-                  style={[styles.chip, recurrenceType === opt.key && styles.chipActive]}
-                >
-                  <Text
-                    style={[
-                      styles.chipText,
-                      recurrenceType === opt.key && styles.chipTextActive,
-                    ]}
-                  >
-                    {opt.label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-
-            {recurrenceType === 'weekly_days' ? (
-              <>
-                <Text style={styles.label}>Quais dias da semana?</Text>
-                <View style={styles.chipWrap}>
-                  {WEEKDAYS.map((w) => {
-                    const active = recurrenceDays.includes(w.iso);
-                    return (
-                      <TouchableOpacity
-                        key={w.iso}
-                        onPress={() => toggleDay(w.iso)}
-                        style={[styles.dayPill, active && styles.chipActive]}
-                      >
-                        <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                          {w.short}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
+            <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+              {formError ? (
+                <View style={styles.errorBanner}>
+                  <Text style={styles.errorBannerText}>⚠️ {formError}</Text>
                 </View>
-              </>
-            ) : null}
+              ) : null}
 
-            <Text style={styles.label}>Para quais filhos vale esta tarefa?</Text>
-            <View style={styles.chipWrap}>
-              {childrenList.map((kid) => {
-                const active = selectedChildIds.includes(kid.id);
-                return (
+              <InputField
+                label="Nome da tarefa"
+                value={title}
+                onChangeText={setTitle}
+                placeholder="Ex.: Lavar a louça do almoço"
+              />
+              <InputField
+                label="Instruções (opcional)"
+                value={description}
+                onChangeText={setDescription}
+                placeholder="Ex.: Lavar pratos, copos e secar a pia."
+                multiline
+              />
+
+              <Text style={styles.label}>Ícone</Text>
+              <View style={styles.chipWrap}>
+                {TASK_ICONS.map((ic) => (
                   <TouchableOpacity
-                    key={kid.id}
-                    onPress={() => toggleChild(kid.id)}
-                    style={[styles.chip, active && styles.chipActive]}
+                    key={ic.key}
+                    onPress={() => setCategoryIcon(ic.key)}
+                    style={[styles.chip, categoryIcon === ic.key && styles.chipActive]}
                   >
-                    <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                      {active ? '✓ ' : ''}
-                      {kid.nickname || kid.name}
+                    <Text style={styles.chipText}>
+                      {ic.emoji} {ic.label}
                     </Text>
                   </TouchableOpacity>
-                );
-              })}
-            </View>
-
-            <View style={styles.switchRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.switchTitle}>Exigir foto da atividade</Text>
-                <Text style={styles.switchSub}>
-                  Foto enviada em baixa resolução e apagada após validação.
-                </Text>
+                ))}
               </View>
-              <Switch
-                value={requiresPhoto}
-                onValueChange={setRequiresPhoto}
-                trackColor={{ true: COLORS.parentPrimary }}
-              />
-            </View>
 
-            <PrimaryButton
-              title={editingTask ? 'Salvar Alterações' : 'Criar Tarefa'}
-              color={COLORS.parentPrimary}
-              loading={saving}
-              onPress={handleSave}
-              style={{ marginTop: 10 }}
-            />
-          </ScrollView>
+              <View style={styles.twoCol}>
+                <InputField
+                  label="Coins 🪙"
+                  value={coinsReward}
+                  onChangeText={(t) => setCoinsReward(t.replace(/\D/g, ''))}
+                  keyboardType="number-pad"
+                  style={{ flex: 1 }}
+                />
+                <InputField
+                  label="XP ⚡"
+                  value={xpReward}
+                  onChangeText={(t) => setXpReward(t.replace(/\D/g, ''))}
+                  keyboardType="number-pad"
+                  style={{ flex: 1 }}
+                />
+              </View>
+
+              <Text style={styles.label}>Frequência</Text>
+              <View style={styles.chipWrap}>
+                {[
+                  { key: 'daily', label: 'Todos os dias' },
+                  { key: 'weekly_days', label: 'Dias da semana' },
+                  { key: 'once', label: 'Só hoje (única)' },
+                ].map((opt) => (
+                  <TouchableOpacity
+                    key={opt.key}
+                    onPress={() => setRecurrenceType(opt.key)}
+                    style={[styles.chip, recurrenceType === opt.key && styles.chipActive]}
+                  >
+                    <Text
+                      style={[
+                        styles.chipText,
+                        recurrenceType === opt.key && styles.chipTextActive,
+                      ]}
+                    >
+                      {opt.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              {recurrenceType === 'weekly_days' ? (
+                <>
+                  <Text style={styles.label}>Quais dias da semana?</Text>
+                  <View style={styles.chipWrap}>
+                    {WEEKDAYS.map((w) => {
+                      const active = recurrenceDays.includes(w.iso);
+                      return (
+                        <TouchableOpacity
+                          key={w.iso}
+                          onPress={() => toggleDay(w.iso)}
+                          style={[styles.dayPill, active && styles.chipActive]}
+                        >
+                          <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                            {w.short}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </>
+              ) : null}
+
+              <Text style={styles.label}>Para quais filhos vale esta tarefa?</Text>
+              <View style={styles.chipWrap}>
+                {childrenList.map((kid) => {
+                  const active = selectedChildIds.includes(kid.id);
+                  return (
+                    <TouchableOpacity
+                      key={kid.id}
+                      onPress={() => toggleChild(kid.id)}
+                      style={[styles.childPickChip, active && styles.chipActive]}
+                    >
+                      <AvatarCircle
+                        avatarKey={kid.avatar_key}
+                        photoUrl={kid.avatar_photo_url}
+                        size={30}
+                        showAccent={false}
+                      />
+                      <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                        {active ? '✓ ' : ''}
+                        {kid.nickname || kid.name}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              <View style={styles.switchRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.switchTitle}>Exigir foto da atividade</Text>
+                  <Text style={styles.switchSub}>
+                    Foto enviada em baixa resolução e apagada após validação.
+                  </Text>
+                </View>
+                <Switch
+                  value={requiresPhoto}
+                  onValueChange={setRequiresPhoto}
+                  trackColor={{ true: COLORS.parentPrimary }}
+                />
+              </View>
+
+              <PrimaryButton
+                title={editingTask ? 'Salvar Alterações' : 'Criar Tarefa'}
+                color={COLORS.parentPrimary}
+                loading={saving}
+                onPress={handleSave}
+                style={{ marginTop: 10 }}
+              />
+            </ScrollView>
+          </KeyboardAvoidingView>
         </SafeAreaView>
       </Modal>
     </SafeAreaView>
@@ -403,10 +440,24 @@ export function GuardianTasksScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.background },
-  scroll: { padding: 18, paddingBottom: 32 },
-  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 16 },
+  scroll: { padding: 18, paddingBottom: 36 },
+  headerRow: { marginBottom: 14 },
   title: { fontSize: 23, fontWeight: '900', color: COLORS.text },
   subtitle: { fontSize: 13, color: COLORS.textSecondary, marginTop: 2 },
+  warningCard: {
+    backgroundColor: '#FFFBEB',
+    borderColor: '#FCD34D',
+    marginBottom: 16,
+  },
+  warningTitle: { fontSize: 15, fontWeight: '800', color: COLORS.coinDark },
+  warningSub: { fontSize: 13, color: COLORS.textSecondary, marginTop: 4 },
+  errorBanner: {
+    backgroundColor: COLORS.dangerSoft,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 12,
+  },
+  errorBannerText: { color: '#B91C1C', fontWeight: '700', fontSize: 13 },
   taskTop: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   taskTitle: { fontSize: 16, fontWeight: '800', color: COLORS.text },
   taskDesc: { fontSize: 13, color: COLORS.textSecondary, marginTop: 2 },
@@ -442,6 +493,17 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  childPickChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 14,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
     borderColor: COLORS.border,
   },
   dayPill: {

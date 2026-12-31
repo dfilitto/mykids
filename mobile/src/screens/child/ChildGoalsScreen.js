@@ -1,18 +1,18 @@
 import React, { useCallback, useState } from 'react';
 import {
-  Alert,
   Modal,
   RefreshControl,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
+import { showAlert } from '../../services/feedback';
 import {
   Card,
   EmptyState,
@@ -46,7 +46,7 @@ export function ChildGoalsScreen() {
       const res = await api.listGoals(child.id);
       setData(res);
     } catch (e) {
-      Alert.alert('Erro', e.message || 'Erro ao carregar cofrinho.');
+      showAlert('Erro', e.message || 'Erro ao carregar cofrinho.');
     } finally {
       setRefreshing(false);
     }
@@ -60,7 +60,7 @@ export function ChildGoalsScreen() {
 
   const handleCreateGoal = async () => {
     if (title.trim().length < 2) {
-      Alert.alert('Atenção', 'Dê um nome para sua meta!');
+      showAlert('Atenção', 'Dê um nome para sua meta!');
       return;
     }
     setSaving(true);
@@ -75,7 +75,7 @@ export function ChildGoalsScreen() {
       setTargetCoins('100');
       loadGoals();
     } catch (e) {
-      Alert.alert('Erro', e.message);
+      showAlert('Erro', e.message);
     } finally {
       setSaving(false);
     }
@@ -85,7 +85,7 @@ export function ChildGoalsScreen() {
     if (!moveTarget) return;
     const qty = Number(moveAmount) || 0;
     if (qty <= 0) {
-      Alert.alert('Atenção', 'Informe uma quantidade maior que zero.');
+      showAlert('Atenção', 'Informe uma quantidade maior que zero.');
       return;
     }
     setSaving(true);
@@ -99,7 +99,7 @@ export function ChildGoalsScreen() {
       await loadGoals();
       refreshSession();
     } catch (e) {
-      Alert.alert('Ops', e.message);
+      showAlert('Ops', e.message);
     } finally {
       setSaving(false);
     }
@@ -108,19 +108,19 @@ export function ChildGoalsScreen() {
   const handleCompleteGoal = async (goal) => {
     try {
       await api.completeGoal(goal.id);
-      Alert.alert(
+      showAlert(
         'Meta Concluída! 🎉🐷',
         `Parabéns! Suas ${goal.saved_coins} coins foram liberadas na carteira para você resgatar sua mesada!`
       );
       await loadGoals();
       refreshSession();
     } catch (e) {
-      Alert.alert('Ops', e.message);
+      showAlert('Ops', e.message);
     }
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadGoals} />}

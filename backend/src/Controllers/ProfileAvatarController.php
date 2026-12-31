@@ -1,0 +1,201 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MyKids\Controllers;
+
+use MyKids\Core\AuditLogger;
+use MyKids\Core\Database;
+use MyKids\Core\Request;
+use MyKids\Core\Response;
+use MyKids\Core\Validator;
+use MyKids\Services\PhotoStorageService;
+use RuntimeException;
+
+final class ProfileAvatarController
+{
+    public static function updateGuardianProfile(Request $request): void
+    {
+        $guardianId = (int) $request->auth['guardian_id'];
+        $familyId = (int) $request->auth['family_id'];
+        $pdo = Database::connection();
+
+        $stmt = $pdo->prepare(
+            'SELECT id, name, email, role, avatar_key, avatar_photo_path, (pin_hash IS NOT NULL) AS has_pin
+             FROM guardians WHERE id = :id AND family_id = :fid LIMIT 1'
+        );
+        $stmt->execute([':id' => $guardianId, ':fid' => $familyId]);
+        $existing = $stmt->fetch();
+
+        if (!$existing) {
+            Response::error('NOT_FOUND', 'Responsavel nao encontrado.', 404);
+        }
+
+        $fields = [];
+        $params = [':id' => $guardianId];
+        $oldPhotoToDelete = null;
+
+        if (array_key_exists('name', $request->body)) {
+            $name = Validator::cleanString($request->input('name'), 120);
+            if (mb_strlen($name, 'UTF-8') < 2) {
+                Response::error('VALIDATION_ERROR', 'Informe um nome com ao menos 2 caracteres.', 422);
+            }
+            $fields[] = 'name = :name';
+            $params[':name'] = $name;
+        }
+
+        if (array_key_exists('avatar_key', $request->body)) {
+            $avatarKey = Validator::cleanString($request->input('avatar_key'), 40);
+            if ($avatarKey !== '') {
+                $fields[] = 'avatar_key = :avatar_key';
+                $params[':avatar_key'] = $avatarKey;
+            }
+        }
+
+        if (!empty($request->body['clear_photo'])) {
+            $fields[] = 'avatar_photo_path = NULL';
+            if (!empty($existing['avatar_photo_path'])) {
+                $oldPhotoToDelete = (string) $existing['avatar_photo_path'];
+            }
+        }
+
+        if ($fields !== []) {
+            $pdo->prepare('UPDATE guardians SET ' . implode(', ', $fields) . ' WHERE id = :id')->execute($params);
+            AuditLogger::log($pdo, $familyId, 'guardian', $guardianId, 'guardian_profile_updated', 'guardian', $guardianId);
+        }
+
+        if ($oldPhotoToDelete !== null) {
+            PhotoStorageService::deletePhoto($oldPhotoToDelete);
+        }
+
+        $stmt->execute([':id' => $guardianId, ':fid' => $familyId]);
+        $updated = $stmt->fetch();
+
+        Response::json([
+            'id' => (int) $updated['id'],
+            'name' => (string) $updated['name'],
+            'email' => (string) $updated['email'],
+            'role' => (string) $updated['role'],
+            'has_pin' => (bool) $updated['has_pin'],
+            'avatar_key' => (string) $updated['avatar_key'],
+            'avatar_photo_url' => !empty($updated['avatar_photo_path'])
+                ? ('/api/v1/guardians/' . (int) $updated['id'] . '/avatar?v=' . substr(md5((string) $updated['avatar_photo_path']), 0, 8))
+                : null,
+        ], 200, 'Perfil atualizado com sucesso.');
+    }
+
+    public static function uploadGuardianPhoto(Request $request): void
+    {
+        $guardianId = (int) $request->auth['guardian_id'];
+        $familyId = (int) $request->auth['family_id'];
+
+        if (!isset($_FILES['photo']) || !is_array($_FILES['photo'])) {
+            Response::error('PHOTO_REQUIRED', 'Envie uma foto valida no campo photo.', 422);
+        }
+
+        try {
+            $stored = PhotoStorageService::storeAvatarPhoto($_FILES['photo'], $familyId);
+        } catch (RuntimeException $e) {
+            Response::error('INVALID_PHOTO', $e->getMessage(), 422);
+        }
+
+        $pdo = Database::connection();
+        $stmt = $pdo->prepare('SELECT avatar_photo_path FROM guardians WHERE id = :id AND family_id = :fid LIMIT 1');
+        $stmt->execute([':id' => $guardianId, ':fid' => $familyId]);
+        $oldPath = $stmt->fetchColumn();
+
+        $pdo->prepare('UPDATE guardians SET avatar_photo_path = :path WHERE id = :id')
+            ->execute([':path' => $stored['relative_path'], ':id' => $guardianId]);
+
+        if (is_string($oldPath) && $oldPath !== '') {
+            PhotoStorageService::deletePhoto($oldPath);
+        }
+
+        AuditLogger::log($pdo, $familyId, 'guardian', $guardianId, 'guardian_avatar_photo_updated', 'guardian', $guardianId);
+
+        Response::json([
+            'avatar_photo_url' => '/api/v1/guardians/' . $guardianId . '/avatar?v=' . substr(md5($stored['relative_path']), 0, 8),
+        ], 200, 'Foto de perfil atualizada!');
+    }
+
+    public static function showGuardianPhoto(Request $request): void
+    {
+        $guardianId = (int) $request->param('guardianId', 0);
+        $familyId = (int) $request->auth['family_id'];
+
+        $pdo = Database::connection();
+        $stmt = $pdo->prepare('SELECT avatar_photo_path FROM guardians WHERE id = :id AND family_id = :fid LIMIT 1');
+        $stmt->execute([':id' => $guardianId, ':fid' => $familyId]);
+        $path = $stmt->fetchColumn();
+
+        self::streamAvatarOr404(is_string($path) ? $path : null);
+    }
+
+    public static function uploadChildPhoto(Request $request): void
+    {
+        $childId = (int) $request->param('childId', 0);
+        $familyId = (int) $request->auth['family_id'];
+        $guardianId = (int) $request->auth['guardian_id'];
+
+        if (!isset($_FILES['photo']) || !is_array($_FILES['photo'])) {
+            Response::error('PHOTO_REQUIRED', 'Envie uma foto valida no campo photo.', 422);
+        }
+
+        $pdo = Database::connection();
+        $stmt = $pdo->prepare('SELECT id, avatar_photo_path FROM children WHERE id = :id AND family_id = :fid LIMIT 1');
+        $stmt->execute([':id' => $childId, ':fid' => $familyId]);
+        $child = $stmt->fetch();
+
+        if (!$child) {
+            Response::error('NOT_FOUND', 'Crianca nao encontrada nesta familia.', 404);
+        }
+
+        try {
+            $stored = PhotoStorageService::storeAvatarPhoto($_FILES['photo'], $familyId);
+        } catch (RuntimeException $e) {
+            Response::error('INVALID_PHOTO', $e->getMessage(), 422);
+        }
+
+        $pdo->prepare('UPDATE children SET avatar_photo_path = :path WHERE id = :id')
+            ->execute([':path' => $stored['relative_path'], ':id' => $childId]);
+
+        if (!empty($child['avatar_photo_path'])) {
+            PhotoStorageService::deletePhoto((string) $child['avatar_photo_path']);
+        }
+
+        AuditLogger::log($pdo, $familyId, 'guardian', $guardianId, 'child_avatar_photo_updated', 'child', $childId);
+
+        Response::json([
+            'child_id' => $childId,
+            'avatar_photo_url' => '/api/v1/children/' . $childId . '/avatar?v=' . substr(md5($stored['relative_path']), 0, 8),
+        ], 200, 'Foto da crianca atualizada!');
+    }
+
+    public static function showChildPhoto(Request $request): void
+    {
+        $childId = (int) $request->param('childId', 0);
+        $familyId = (int) $request->auth['family_id'];
+
+        $pdo = Database::connection();
+        $stmt = $pdo->prepare('SELECT avatar_photo_path FROM children WHERE id = :id AND family_id = :fid LIMIT 1');
+        $stmt->execute([':id' => $childId, ':fid' => $familyId]);
+        $path = $stmt->fetchColumn();
+
+        self::streamAvatarOr404(is_string($path) ? $path : null);
+    }
+
+    private static function streamAvatarOr404(?string $relativePath): void
+    {
+        $file = PhotoStorageService::locatePhoto($relativePath);
+        if ($file === null) {
+            Response::error('AVATAR_NOT_FOUND', 'Foto de perfil nao encontrada.', 404);
+        }
+
+        http_response_code(200);
+        header('Content-Type: ' . $file['mime']);
+        header('Content-Length: ' . (string) filesize($file['path']));
+        header('Cache-Control: private, max-age=3600');
+        readfile($file['path']);
+        exit;
+    }
+}

@@ -1,16 +1,16 @@
 import React, { useCallback, useState } from 'react';
 import {
-  Alert,
   RefreshControl,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
+import { showAlert } from '../../services/feedback';
 import { Card, EmptyState, ProgressBar, StatusBadge } from '../../components/Ui';
 import { COLORS, getRewardEmoji } from '../../theme/theme';
 
@@ -31,7 +31,7 @@ export function ChildRewardsScreen() {
       setRewards(rwRes.rewards || []);
       setDash(dashRes);
     } catch (e) {
-      Alert.alert('Erro', e.message || 'Falha ao carregar prêmios.');
+      showAlert('Erro', e.message || 'Falha ao carregar prêmios.');
     } finally {
       setRefreshing(false);
     }
@@ -47,7 +47,7 @@ export function ChildRewardsScreen() {
   const lp = profile?.level_progress || { level: 1, xp_total: 0, next_level_xp: 100, xp_needed_for_next: 100, progress_percent: 0 };
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadData} />}
