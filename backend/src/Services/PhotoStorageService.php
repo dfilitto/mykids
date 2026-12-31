@@ -21,12 +21,32 @@ final class PhotoStorageService
     }
 
     /**
+     * Valida e salva a foto de perfil (responsavel ou crianca) em storage/uploads/avatars.
+     *
+     * @param array<string, mixed> $file Entrada de $_FILES['photo']
+     * @return array{relative_path: string, mime: string, size: int}
+     */
+    public static function storeAvatarPhoto(array $file, int $familyId): array
+    {
+        return self::storeImageInSubdir($file, 'avatars/family_' . $familyId);
+    }
+
+    /**
      * Valida e salva a foto enviada via multipart/form-data em storage privado.
      *
      * @param array<string, mixed> $file Entrada de $_FILES['photo']
      * @return array{relative_path: string, mime: string, size: int}
      */
     public static function storeUploadedPhoto(array $file, int $familyId): array
+    {
+        return self::storeImageInSubdir($file, 'family_' . $familyId);
+    }
+
+    /**
+     * @param array<string, mixed> $file
+     * @return array{relative_path: string, mime: string, size: int}
+     */
+    private static function storeImageInSubdir(array $file, string $subDir): array
     {
         $error = (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE);
         if ($error !== UPLOAD_ERR_OK) {
@@ -57,8 +77,7 @@ final class PhotoStorageService
         }
 
         $ext = self::ALLOWED_MIMES[$mime];
-        $subDir = 'family_' . $familyId;
-        $targetDir = self::uploadsBaseDir() . DIRECTORY_SEPARATOR . $subDir;
+        $targetDir = self::uploadsBaseDir() . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $subDir);
 
         if (!is_dir($targetDir) && !@mkdir($targetDir, 0755, true) && !is_dir($targetDir)) {
             throw new RuntimeException('Nao foi possivel criar o diretorio de armazenamento de fotos.');

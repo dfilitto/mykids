@@ -1,20 +1,14 @@
 import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
 
-/**
- * Redimensiona e comprime a foto em baixa resolucao (max 800px largura, JPEG 55%)
- * para economizar banda e espaco no servidor Hostinger (~60-120 KB).
- */
-async function compressToLowRes(asset) {
+async function compressImage(asset, { maxWidth = 800, compress = 0.55, prefix = 'missao' } = {}) {
   const actions = [];
-  if (asset.width && asset.width > 800) {
-    actions.push({ resize: { width: 800 } });
-  } else if (!asset.width) {
-    actions.push({ resize: { width: 800 } });
+  if (!asset.width || asset.width > maxWidth) {
+    actions.push({ resize: { width: maxWidth } });
   }
 
   const manipulated = await ImageManipulator.manipulateAsync(asset.uri, actions, {
-    compress: 0.55,
+    compress,
     format: ImageManipulator.SaveFormat.JPEG,
   });
 
@@ -22,30 +16,29 @@ async function compressToLowRes(asset) {
     uri: manipulated.uri,
     width: manipulated.width,
     height: manipulated.height,
-    name: `missao_${Date.now()}.jpg`,
+    name: `${prefix}_${Date.now()}.jpg`,
     type: 'image/jpeg',
   };
 }
 
-export async function pickTaskPhoto(source = 'camera') {
+async function launchSource(source, aspect) {
   if (source === 'camera') {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
     if (!perm.granted) {
-      throw new Error('Precisamos da permissão da câmera para tirar a foto da missão.');
+      throw new Error('Precisamos da permissão da câmera para tirar a foto.');
     }
 
     const result = await ImagePicker.launchCameraAsync({
       mediaTypes: ['images'],
       allowsEditing: true,
-      aspect: [4, 3],
-      quality: 0.7,
+      aspect,
+      quality: 0.75,
     });
 
     if (result.canceled || !result.assets?.length) {
       return null;
     }
-
-    return compressToLowRes(result.assets[0]);
+    return result.assets[0];
   }
 
   const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -56,13 +49,24 @@ export async function pickTaskPhoto(source = 'camera') {
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'],
     allowsEditing: true,
-    aspect: [4, 3],
-    quality: 0.7,
+    aspect,
+    quality: 0.75,
   });
 
   if (result.canceled || !result.assets?.length) {
     return null;
   }
+  return result.assets[0];
+}
 
-  return compressToLowRes(result.assets[0]);
+export async function pickTaskPhoto(source = 'camera') {
+  const asset = await launchSource(source, [4, 3]);
+  if (!asset) return null;
+  return compressImage(asset, { maxWidth: 800, compress: 0.55, prefix: 'missao' });
+}
+
+export async function pickProfilePhoto(source = 'gallery') {
+  const asset = await launchSource(source, [1, 1]);
+  if (!asset) return null;
+  return compressImage(asset, { maxWidth: 420, compress: 0.65, prefix: 'avatar' });
 }

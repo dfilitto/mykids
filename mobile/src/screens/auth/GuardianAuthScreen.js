@@ -2,15 +2,16 @@ import React, { useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../context/AuthContext';
 import { Card, InputField, PrimaryButton } from '../../components/Ui';
+import { AvatarSelector } from '../../components/AvatarSelector';
 import { COLORS } from '../../theme/theme';
 
 export function GuardianAuthScreen({ navigation }) {
@@ -20,6 +21,8 @@ export function GuardianAuthScreen({ navigation }) {
   const [familyName, setFamilyName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [avatarKey, setAvatarKey] = useState('person_mom');
+  const [avatarPhoto, setAvatarPhoto] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -35,6 +38,8 @@ export function GuardianAuthScreen({ navigation }) {
           familyName: familyName.trim(),
           email: email.trim(),
           password,
+          avatarKey,
+          avatarPhoto,
         });
       }
     } catch (e) {
@@ -45,7 +50,7 @@ export function GuardianAuthScreen({ navigation }) {
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{ flex: 1 }}
@@ -59,7 +64,7 @@ export function GuardianAuthScreen({ navigation }) {
           <Text style={styles.subtitle}>
             {tab === 'login'
               ? 'Entre com seu e-mail e senha para acompanhar seus filhos.'
-              : 'Crie a conta da sua família em poucos segundos.'}
+              : 'Crie a conta da sua família e escolha seu avatar ou foto!'}
           </Text>
 
           <View style={styles.tabs}>
@@ -90,11 +95,22 @@ export function GuardianAuthScreen({ navigation }) {
           <Card>
             {tab === 'register' ? (
               <>
+                <AvatarSelector
+                  selectedKey={avatarKey}
+                  onSelectKey={setAvatarKey}
+                  pickedPhoto={avatarPhoto}
+                  onPickPhoto={setAvatarPhoto}
+                  onClearPhoto={() => setAvatarPhoto(null)}
+                  defaultCategory="people"
+                  accentColor={COLORS.parentPrimary}
+                />
+
                 <InputField
                   label="Seu nome"
                   value={name}
                   onChangeText={setName}
                   placeholder="Ex.: Maria Silva"
+                  style={{ marginTop: 8 }}
                 />
                 <InputField
                   label="Nome da família (opcional)"
@@ -140,7 +156,7 @@ export function GuardianAuthScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.background },
-  scroll: { padding: 22 },
+  scroll: { padding: 20, paddingBottom: 40 },
   backBtn: { marginBottom: 14 },
   backText: { color: COLORS.parentPrimary, fontWeight: '700', fontSize: 15 },
   title: { fontSize: 26, fontWeight: '900', color: COLORS.text },

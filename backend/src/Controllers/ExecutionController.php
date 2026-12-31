@@ -27,7 +27,7 @@ final class ExecutionController
                     te.child_note, te.photo_status, te.submitted_at, te.resubmit_count,
                     tt.title AS task_title, tt.description AS task_description, tt.category_icon,
                     tt.coins_reward, tt.xp_reward,
-                    c.name AS child_name, c.nickname AS child_nickname, c.avatar_key
+                    c.name AS child_name, c.nickname AS child_nickname, c.avatar_key, c.avatar_photo_path
              FROM task_executions te
              INNER JOIN task_templates tt ON tt.id = te.task_template_id
              INNER JOIN children c ON c.id = te.child_id
@@ -64,6 +64,9 @@ final class ExecutionController
                     'name' => (string) $row['child_name'],
                     'nickname' => $row['child_nickname'],
                     'avatar_key' => (string) $row['avatar_key'],
+                    'avatar_photo_url' => !empty($row['avatar_photo_path'])
+                        ? ('/api/v1/children/' . (int) $row['child_id'] . '/avatar?v=' . substr(md5((string) $row['avatar_photo_path']), 0, 8))
+                        : null,
                 ],
             ];
         }

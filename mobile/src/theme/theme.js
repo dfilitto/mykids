@@ -40,15 +40,41 @@ export const COLORS = {
 };
 
 export const AVATARS = [
-  { key: 'avatar_astronaut', label: 'Astronauta', emoji: '🧑‍🚀', bg: '#DBEAFE' },
-  { key: 'avatar_unicorn', label: 'Unicórnio', emoji: '🦄', bg: '#FCE7F3' },
-  { key: 'avatar_dino', label: 'Dino', emoji: '🦖', bg: '#D1FAE5' },
-  { key: 'avatar_lion', label: 'Leão', emoji: '🦁', bg: '#FEF3C7' },
-  { key: 'avatar_fox', label: 'Raposa', emoji: '🦊', bg: '#FFEDD5' },
-  { key: 'avatar_panda', label: 'Panda', emoji: '🐼', bg: '#E2E8F0' },
-  { key: 'avatar_rocket', label: 'Foguete', emoji: '🚀', bg: '#EDE9FE' },
-  { key: 'avatar_cat', label: 'Gatinho', emoji: '🐱', bg: '#FEE2E2' },
+  // Fantasia & Herois
+  { key: 'fantasy_warrior', category: 'fantasy', label: 'Guerreiro', emoji: '🦸‍♂️', accent: '⚔️', bg: '#DBEAFE', ring: '#2563EB' },
+  { key: 'fantasy_heroine', category: 'fantasy', label: 'Heroína', emoji: '🦸‍♀️', accent: '⚡', bg: '#FCE7F3', ring: '#DB2777' },
+  { key: 'fantasy_fairy', category: 'fantasy', label: 'Fada', emoji: '🧚‍♀️', accent: '✨', bg: '#F3E8FF', ring: '#9333EA' },
+  { key: 'fantasy_wizard', category: 'fantasy', label: 'Mago', emoji: '🧙‍♂️', accent: '🔮', bg: '#E0E7FF', ring: '#4F46E5' },
+  { key: 'fantasy_witch', category: 'fantasy', label: 'Feiticeira', emoji: '🧙‍♀️', accent: '🌙', bg: '#EDE9FE', ring: '#7C3AED' },
+  { key: 'fantasy_elf', category: 'fantasy', label: 'Elfo', emoji: '🧝‍♂️', accent: '🏹', bg: '#D1FAE5', ring: '#059669' },
+  { key: 'fantasy_elf_girl', category: 'fantasy', label: 'Elfa', emoji: '🧝‍♀️', accent: '🍃', bg: '#CCFBF1', ring: '#0D9488' },
+  { key: 'fantasy_princess', category: 'fantasy', label: 'Princesa', emoji: '👸', accent: '👑', bg: '#FEF3C7', ring: '#D97706' },
+  { key: 'fantasy_prince', category: 'fantasy', label: 'Príncipe', emoji: '🤴', accent: '🛡️', bg: '#E0F2FE', ring: '#0284C7' },
+  { key: 'fantasy_mermaid', category: 'fantasy', label: 'Sereia', emoji: '🧜‍♀️', accent: '🐚', bg: '#CFFAFE', ring: '#0891B2' },
+  { key: 'fantasy_ninja', category: 'fantasy', label: 'Ninja', emoji: '🥷', accent: '⭐', bg: '#E2E8F0', ring: '#334155' },
+  { key: 'fantasy_astronaut', category: 'fantasy', label: 'Astronauta', emoji: '🧑‍🚀', accent: '🚀', bg: '#DBEAFE', ring: '#1D4ED8' },
+
+  // Pessoas (Pais, Maes, Familia e Criancas)
+  { key: 'person_mom', category: 'people', label: 'Mãe', emoji: '👩', accent: '💜', bg: '#F3E8FF', ring: '#7C3AED' },
+  { key: 'person_dad', category: 'people', label: 'Pai', emoji: '👨', accent: '💙', bg: '#DBEAFE', ring: '#2563EB' },
+  { key: 'person_woman', category: 'people', label: 'Mulher', emoji: '👩🏽‍🦱', accent: '🌸', bg: '#FCE7F3', ring: '#EC4899' },
+  { key: 'person_man', category: 'people', label: 'Homem', emoji: '🧔‍♂️', accent: '⭐', bg: '#D1FAE5', ring: '#10B981' },
+  { key: 'person_girl', category: 'people', label: 'Menina', emoji: '👧', accent: '🎀', bg: '#FFE4E6', ring: '#F43F5E' },
+  { key: 'person_boy', category: 'people', label: 'Menino', emoji: '👦', accent: '⚽', bg: '#E0F2FE', ring: '#0284C7' },
+  { key: 'person_grandma', category: 'people', label: 'Vovó', emoji: '👵', accent: '💛', bg: '#FEF3C7', ring: '#D97706' },
+  { key: 'person_grandpa', category: 'people', label: 'Vovô', emoji: '👴', accent: '🧡', bg: '#FFEDD5', ring: '#EA580C' },
 ];
+
+const LEGACY_AVATAR_MAP = {
+  avatar_astronaut: 'fantasy_astronaut',
+  avatar_unicorn: 'fantasy_fairy',
+  avatar_dino: 'fantasy_warrior',
+  avatar_lion: 'fantasy_prince',
+  avatar_fox: 'fantasy_elf',
+  avatar_panda: 'person_boy',
+  avatar_rocket: 'fantasy_astronaut',
+  avatar_cat: 'person_girl',
+};
 
 export const TASK_ICONS = [
   { key: 'task_bed', label: 'Cama', emoji: '🛏️' },
@@ -90,7 +116,8 @@ export const WEEKDAYS = [
 ];
 
 export function getAvatarMeta(key) {
-  return AVATARS.find((a) => a.key === key) || AVATARS[0];
+  const mappedKey = LEGACY_AVATAR_MAP[key] || key;
+  return AVATARS.find((a) => a.key === mappedKey) || AVATARS[0];
 }
 
 export function getTaskEmoji(key) {

@@ -5,8 +5,12 @@ export const API_BASE_URL = (
 ).replace(/\/$/, '');
 
 let currentToken = null;
+const imageCache = new Map();
 
 export function setApiToken(token) {
+  if (currentToken !== (token || null)) {
+    imageCache.clear();
+  }
   currentToken = token || null;
 }
 
@@ -111,6 +115,22 @@ export const api = {
   childLogin: (accessCode) =>
     request('/auth/child-login', { method: 'POST', body: { access_code: accessCode }, token: null }),
   me: (tokenOverride) => request('/auth/me', { token: tokenOverride }),
+  updateGuardianProfile: (payload) => request('/auth/profile', { method: 'PATCH', body: payload }),
+  async uploadGuardianAvatarPhoto(photo) {
+    const formData = new FormData();
+    if (Platform.OS === 'web') {
+      const res = await fetch(photo.uri);
+      const blob = await res.blob();
+      formData.append('photo', blob, photo.name || 'avatar.jpg');
+    } else {
+      formData.append('photo', {
+        uri: photo.uri,
+        name: photo.name || 'avatar.jpg',
+        type: photo.type || 'image/jpeg',
+      });
+    }
+    return request('/auth/avatar-photo', { method: 'POST', body: formData, isFormData: true });
+  },
   setPin: (pin, password) => request('/auth/pin', { method: 'POST', body: { pin, password } }),
   verifyPin: (pin, tokenOverride) =>
     request('/auth/verify-pin', { method: 'POST', body: { pin }, token: tokenOverride }),
@@ -126,6 +146,47 @@ export const api = {
   updateChild: (childId, payload) => request(`/children/${childId}`, { method: 'PATCH', body: payload }),
   regenerateChildCode: (childId) =>
     request(`/children/${childId}/regenerate-code`, { method: 'POST' }),
+  async uploadChildAvatarPhoto(childId, photo) {
+    const formData = new FormData();
+    if (Platform.OS === 'web') {
+      const res = await fetch(photo.uri);
+      const blob = await res.blob();
+      formData.append('photo', blob, photo.name || 'avatar.jpg');
+    } else {
+      formData.append('photo', {
+        uri: photo.uri,
+        name: photo.name || 'avatar.jpg',
+        type: photo.type || 'image/jpeg',
+      });
+    }
+    return request(`/children/${childId}/avatar-photo`, {
+      method: 'POST',
+      body: formData,
+      isFormData: true,
+    });
+  },
+  async fetchProtectedImage(relativeUrl) {
+    if (!relativeUrl) return null;
+    if (imageCache.has(relativeUrl)) {
+      return imageCache.get(relativeUrl);
+    }
+
+    const origin = API_BASE_URL.replace(/\/api\/v1$/, '');
+    const fullUrl = relativeUrl.startsWith('http') ? relativeUrl : `${origin}${relativeUrl}`;
+    const headers = {};
+    if (currentToken) {
+      headers.Authorization = `Bearer ${currentToken}`;
+    }
+
+    const res = await fetch(fullUrl, { headers });
+    if (!res.ok) return null;
+
+    const mime = res.headers.get('content-type') || 'image/jpeg';
+    const buffer = await res.arrayBuffer();
+    const dataUri = `data:${mime};base64,${arrayBufferToBase64(buffer)}`;
+    imageCache.set(relativeUrl, dataUri);
+    return dataUri;
+  },
   getChildDashboard: (childId) => request(`/children/${childId}/dashboard`),
 
   // Tasks & Schedule

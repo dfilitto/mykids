@@ -1,19 +1,19 @@
 import React, { useCallback, useState } from 'react';
 import {
-  Alert,
   Image,
   Modal,
   RefreshControl,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
+import { confirmDialog, showAlert } from '../../services/feedback';
 import { pickTaskPhoto } from '../../services/photoHelper';
 import {
   AvatarCircle,
@@ -69,7 +69,7 @@ export function ChildMissionsScreen() {
         return exists ? prev : schedRes.today;
       });
     } catch (e) {
-      Alert.alert('Ops', e.message || 'Erro ao carregar suas missões.');
+      showAlert('Ops', e.message || 'Erro ao carregar suas missões.');
     } finally {
       setRefreshing(false);
     }
@@ -88,14 +88,14 @@ export function ChildMissionsScreen() {
         setPickedPhoto(photo);
       }
     } catch (e) {
-      Alert.alert('Foto', e.message || 'Não foi possível capturar a foto.');
+      showAlert('Foto', e.message || 'Não foi possível capturar a foto.');
     }
   };
 
   const handleSubmitMission = async () => {
     if (!submitTask) return;
     if (submitTask.requires_photo && !pickedPhoto) {
-      Alert.alert('Foto obrigatória', 'Tire ou escolha uma foto mostrando a missão realizada!');
+      showAlert('Foto obrigatória', 'Tire ou escolha uma foto mostrando a missão realizada!');
       return;
     }
 
@@ -108,14 +108,14 @@ export function ChildMissionsScreen() {
       setSubmitTask(null);
       setPickedPhoto(null);
       setChildNote('');
-      Alert.alert(
+      showAlert(
         'Missão Enviada! 🚀',
         'Sua foto em baixa resolução foi enviada! Agora é só aguardar o responsável aprovar para ganhar suas coins e XP.'
       );
       await loadData();
       refreshSession();
     } catch (e) {
-      Alert.alert('Não foi possível enviar', e.message);
+      showAlert('Não foi possível enviar', e.message);
     } finally {
       setSubmitting(false);
     }
@@ -151,7 +151,7 @@ export function ChildMissionsScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadData} />}
@@ -159,7 +159,11 @@ export function ChildMissionsScreen() {
         {/* Cabecalho Gamificado */}
         <View style={styles.heroCard}>
           <View style={styles.heroTop}>
-            <AvatarCircle avatarKey={profile?.avatar_key} size={56} />
+            <AvatarCircle
+              avatarKey={profile?.avatar_key}
+              photoUrl={profile?.avatar_photo_url}
+              size={68}
+            />
             <View style={{ flex: 1 }}>
               <Text style={styles.heroName}>Oi, {profile?.nickname || profile?.name}! 👋</Text>
               <View style={styles.heroBadges}>
@@ -184,10 +188,12 @@ export function ChildMissionsScreen() {
             ) : (
               <TouchableOpacity
                 onPress={() =>
-                  Alert.alert('Sair da conta?', 'Você precisará do código novamente para entrar.', [
-                    { text: 'Cancelar', style: 'cancel' },
-                    { text: 'Sair', style: 'destructive', onPress: logout },
-                  ])
+                  confirmDialog(
+                    'Sair da conta?',
+                    'Você precisará do código novamente para entrar.',
+                    logout,
+                    'Sair'
+                  )
                 }
                 style={styles.exitChip}
               >
@@ -351,7 +357,7 @@ export function ChildMissionsScreen() {
         animationType="slide"
         onRequestClose={() => setSubmitTask(null)}
       >
-        <SafeAreaView style={styles.safe}>
+        <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>Concluir Missão 🎯</Text>
             <TouchableOpacity onPress={() => setSubmitTask(null)}>

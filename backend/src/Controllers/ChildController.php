@@ -11,6 +11,7 @@ use MyKids\Core\Request;
 use MyKids\Core\Response;
 use MyKids\Core\Validator;
 use MyKids\Services\LevelService;
+use MyKids\Services\PhotoStorageService;
 use PDO;
 
 final class ChildController
@@ -169,6 +170,14 @@ final class ChildController
             }
         }
 
+        $oldPhotoToDelete = null;
+        if (!empty($request->body['clear_photo'])) {
+            $fields[] = 'avatar_photo_path = NULL';
+            if (!empty($existing['avatar_photo_path'])) {
+                $oldPhotoToDelete = (string) $existing['avatar_photo_path'];
+            }
+        }
+
         if (array_key_exists('is_active', $request->body)) {
             $fields[] = 'is_active = :is_active';
             $params[':is_active'] = (int) (bool) $request->input('is_active');
@@ -184,6 +193,10 @@ final class ChildController
 
         $sql = 'UPDATE children SET ' . implode(', ', $fields) . ' WHERE id = :id AND family_id = :family_id';
         $pdo->prepare($sql)->execute($params);
+
+        if ($oldPhotoToDelete !== null) {
+            PhotoStorageService::deletePhoto($oldPhotoToDelete);
+        }
 
         AuditLogger::log($pdo, $familyId, 'guardian', $guardianId, 'child_updated', 'child', $childId);
 

@@ -1,18 +1,18 @@
 import React, { useCallback, useState } from 'react';
 import {
-  Alert,
   Modal,
   RefreshControl,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
+import { showAlert } from '../../services/feedback';
 import {
   AvatarCircle,
   Card,
@@ -32,7 +32,6 @@ export function GuardianHomeScreen({ navigation }) {
   const [refreshing, setRefreshing] = useState(false);
   const [switchingId, setSwitchingId] = useState(null);
 
-  // Modal rapido de acompanhamento da agenda semanal de um filho
   const [inspectChild, setInspectChild] = useState(null);
   const [inspectSchedule, setInspectSchedule] = useState(null);
   const [inspectLoading, setInspectLoading] = useState(false);
@@ -50,7 +49,7 @@ export function GuardianHomeScreen({ navigation }) {
       setPendingReviews(revRes.count || 0);
       setPendingRedemptions((redRes.redemptions || []).length);
     } catch (e) {
-      Alert.alert('Ops', e.message || 'Erro ao carregar painel da família.');
+      showAlert('Ops', e.message || 'Erro ao carregar painel da família.');
     } finally {
       setRefreshing(false);
     }
@@ -64,14 +63,11 @@ export function GuardianHomeScreen({ navigation }) {
 
   const handleEnterChildMode = async (child) => {
     if (!guardian?.has_pin) {
-      Alert.alert(
+      showAlert(
         'Configure seu PIN primeiro',
-        'Para usar o Modo Criança neste mesmo celular, defina primeiro um PIN de 4 dígitos na aba Família → Segurança.',
-        [
-          { text: 'Agora não', style: 'cancel' },
-          { text: 'Configurar PIN', onPress: () => navigation.navigate('Familia') },
-        ]
+        'Para usar o Modo Criança neste mesmo celular, defina primeiro um PIN de 4 dígitos na aba Família → PIN/Conta.'
       );
+      navigation.navigate('Familia');
       return;
     }
 
@@ -79,7 +75,7 @@ export function GuardianHomeScreen({ navigation }) {
     try {
       await enterSharedChildMode(child.id);
     } catch (e) {
-      Alert.alert('Não foi possível trocar', e.message || 'Erro ao ativar Modo Criança.');
+      showAlert('Não foi possível trocar', e.message || 'Erro ao ativar Modo Criança.');
     } finally {
       setSwitchingId(null);
     }
@@ -93,7 +89,7 @@ export function GuardianHomeScreen({ navigation }) {
       const data = await api.getChildSchedule(child.id);
       setInspectSchedule(data);
     } catch (e) {
-      Alert.alert('Erro', e.message || 'Não foi possível carregar agenda.');
+      showAlert('Erro', e.message || 'Não foi possível carregar agenda.');
     } finally {
       setInspectLoading(false);
     }
@@ -112,12 +108,17 @@ export function GuardianHomeScreen({ navigation }) {
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadData} />}
       >
         <View style={styles.header}>
+          <AvatarCircle
+            avatarKey={guardian?.avatar_key || 'person_mom'}
+            photoUrl={guardian?.avatar_photo_url}
+            size={60}
+          />
           <View style={{ flex: 1 }}>
             <Text style={styles.greeting}>Olá, {guardian?.name?.split(' ')[0]} 👋</Text>
             <Text style={styles.subGreeting}>
@@ -166,7 +167,11 @@ export function GuardianHomeScreen({ navigation }) {
           childrenList.map((kid) => (
             <Card key={kid.id}>
               <View style={styles.kidHeader}>
-                <AvatarCircle avatarKey={kid.avatar_key} size={52} />
+                <AvatarCircle
+                  avatarKey={kid.avatar_key}
+                  photoUrl={kid.avatar_photo_url}
+                  size={64}
+                />
                 <View style={{ flex: 1 }}>
                   <View style={styles.kidNameRow}>
                     <Text style={styles.kidName}>{kid.nickname || kid.name}</Text>
@@ -220,13 +225,12 @@ export function GuardianHomeScreen({ navigation }) {
         )}
       </ScrollView>
 
-      {/* Modal de acompanhamento semanal do filho */}
       <Modal
         visible={Boolean(inspectChild)}
         animationType="slide"
         onRequestClose={() => setInspectChild(null)}
       >
-        <SafeAreaView style={styles.safe}>
+        <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>
               Semana de {inspectChild?.nickname || inspectChild?.name}
@@ -282,10 +286,10 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 12,
     marginBottom: 16,
   },
-  greeting: { fontSize: 23, fontWeight: '900', color: COLORS.text },
+  greeting: { fontSize: 21, fontWeight: '900', color: COLORS.text },
   subGreeting: { fontSize: 13, color: COLORS.textSecondary, marginTop: 2 },
   kpiRow: { flexDirection: 'row', gap: 12, marginBottom: 18 },
   kpiCard: {

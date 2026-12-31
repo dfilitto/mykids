@@ -9,6 +9,7 @@ use MyKids\Controllers\ExecutionController;
 use MyKids\Controllers\FamilyController;
 use MyKids\Controllers\FinanceController;
 use MyKids\Controllers\HealthController;
+use MyKids\Controllers\ProfileAvatarController;
 use MyKids\Controllers\RewardController;
 use MyKids\Controllers\TaskController;
 use MyKids\Core\Autoloader;
@@ -73,6 +74,9 @@ $router->post('/api/v1/auth/pin', [AuthController::class, 'setPin'], $requireGua
 $router->post('/api/v1/auth/verify-pin', [AuthController::class, 'verifyPin'], $requireAny);
 $router->post('/api/v1/auth/switch-to-child/{childId}', [AuthController::class, 'switchToChild'], $requireGuardian);
 $router->get('/api/v1/auth/me', [AuthController::class, 'me'], $requireAny);
+$router->patch('/api/v1/auth/profile', [ProfileAvatarController::class, 'updateGuardianProfile'], $requireGuardian);
+$router->post('/api/v1/auth/avatar-photo', [ProfileAvatarController::class, 'uploadGuardianPhoto'], $requireGuardian);
+$router->get('/api/v1/guardians/{guardianId}/avatar', [ProfileAvatarController::class, 'showGuardianPhoto'], $requireAny);
 
 // Familia
 $router->get('/api/v1/family', [FamilyController::class, 'show'], $requireGuardian);
@@ -83,6 +87,8 @@ $router->get('/api/v1/children', [ChildController::class, 'index'], $requireGuar
 $router->post('/api/v1/children', [ChildController::class, 'store'], $requireGuardian);
 $router->patch('/api/v1/children/{childId}', [ChildController::class, 'update'], $requireGuardian);
 $router->post('/api/v1/children/{childId}/regenerate-code', [ChildController::class, 'regenerateCode'], $requireGuardian);
+$router->post('/api/v1/children/{childId}/avatar-photo', [ProfileAvatarController::class, 'uploadChildPhoto'], $requireGuardian);
+$router->get('/api/v1/children/{childId}/avatar', [ProfileAvatarController::class, 'showChildPhoto'], $requireAny);
 $router->get('/api/v1/children/{childId}/dashboard', [ChildController::class, 'dashboard'], $requireAny);
 
 // Tarefas & Agenda
