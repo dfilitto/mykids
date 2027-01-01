@@ -87,3 +87,12 @@ Registro cronológico de decisões, entregas e avanços do projeto.
 - Criada Landing Page Beta em `backend/index.html` (`https://mykids.dfilitto.com.br/`) com selo Beta Teste, status ao vivo da API, explicação de privacidade das fotos, guia rápido em 4 passos, link do GitHub e detecção automática de `downloads/mykids-beta.apk`.
 - Publicada versão Web 24h do app Expo em `https://mykids.dfilitto.com.br/app/` (`mobile/app.config.js` + `npm run build:web-hostinger`) e regras SPA/APK no `backend/.htaccess`.
 - Configurado `mobile/eas.json` (`preview` gerando `.apk` Android) e criado guia completo `docs/07-deploy-beta-e-apk.md`.
+
+---
+
+## 2027-01-01 — APK Android Beta Gerado no Expo EAS e Publicado na Hostinger
+
+### Entregas Realizadas
+- Projeto vinculado à conta Expo `@danilo.filitto/mykids` (`projectId: 0b0315ae-187f-4bfa-8446-fd4b558169f6`) com Keystore Android gerada na nuvem.
+- Build Android `preview` (`c55c6b04-ef7d-4899-aefe-3366922ba573`) finalizado com sucesso (77 MB) e publicado em `https://mykids.dfilitto.com.br/downloads/mykids-beta.apk`.
+- Atualizado `backend/downloads/release.json` ativando automaticamente o botão **"Baixar APK Android"** na Landing Page Beta (`https://mykids.dfilitto.com.br/`).

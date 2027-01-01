@@ -11,6 +11,7 @@ O formato segue a convenção [Keep a Changelog](https://keepachangelog.com/pt-B
   - Landing page oficial de Beta Teste em `backend/index.html` com status ao vivo da API, guia rápido de uso, links do projeto e detecção automática do arquivo `downloads/mykids-beta.apk`.
   - Exportação do aplicativo React Native + Expo para Web hospedado em `https://mykids.dfilitto.com.br/app/` (`mobile/app.config.js` + script `npm run build:web-hostinger`).
   - Configuração `mobile/eas.json` (perfil `preview` gerando `.apk` Android) e `android.package` / `ios.bundleIdentifier` em `mobile/app.json`.
+  - Primeiro APK Android Beta (`v1.0.0-beta.1`, 77 MB) gerado no Expo EAS Build e publicado em `https://mykids.dfilitto.com.br/downloads/mykids-beta.apk`.
   - Guia completo de deploy, publicação de APK e Cron Job em `docs/07-deploy-beta-e-apk.md`.
 - **Avatares Grandes (Fantasia/Heróis e Pessoas) + Foto de Perfil para Pais e Crianças**:
   - Migration `backend/database/migrations/002_profile_avatars.sql` adicionando `avatar_key` e `avatar_photo_path` em `guardians` e `avatar_photo_path` em `children`.

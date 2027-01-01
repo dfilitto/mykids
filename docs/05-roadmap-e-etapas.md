@@ -75,5 +75,6 @@ Este roadmap organiza o desenvolvimento do **MyKids** em **7 fases (Milestones n
 - [x] Documentar e executar deploy na Hostinger (API PHP, `.htaccess`, `.env`, migrations MySQL e guia do Cron Job em `docs/07-deploy-beta-e-apk.md`)
 - [x] Publicar Landing Page Beta (`https://mykids.dfilitto.com.br/`) e App Web 24h (`https://mykids.dfilitto.com.br/app/`)
 - [x] Configurar build mobile Expo EAS (`mobile/eas.json` com perfil `preview` gerando `.apk` Android)
-- [ ] Gerar e subir `backend/downloads/mykids-beta.apk` + agendar Cron Job de 15 dias no hPanel Hostinger
+- [x] Gerar APK Android via Expo EAS Build e publicar em `https://mykids.dfilitto.com.br/downloads/mykids-beta.apk`
+- [ ] Agendar Cron Job de 15 dias no hPanel Hostinger (`cron/cleanup_photos.php`)
 - [ ] Especificar Fase 8 (CMS Web Admin) aproveitando a API `/api/v1`

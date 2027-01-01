@@ -67,6 +67,7 @@ MyKids/
 ## Links Públicos (Ambiente Beta)
 
 - **Página Inicial (Beta Teste & Download APK)**: https://mykids.dfilitto.com.br/
+- **Download Direto APK Android (Beta v1.0.0-beta.1)**: https://mykids.dfilitto.com.br/downloads/mykids-beta.apk
 - **Versão Web do App (Celular / PC 24h)**: https://mykids.dfilitto.com.br/app/
 - **Status da API REST**: https://mykids.dfilitto.com.br/api/v1/health
 

@@ -1,10 +1,11 @@
 {
   "version": "1.0.0-beta.1",
   "channel": "beta",
-  "updated_at": "2026-12-31",
-  "apk_available": false,
+  "updated_at": "2027-01-01",
+  "apk_available": true,
   "apk_url": "/downloads/mykids-beta.apk",
-  "apk_size_mb": null,
+  "apk_size_mb": 77,
+  "expo_build_url": "https://expo.dev/accounts/danilo.filitto/projects/mykids/builds/c55c6b04-ef7d-4899-aefe-3366922ba573",
   "web_app_url": "/app/",
-  "notes": "Primeira versao Beta Teste com Modo Responsavel, Modo Crianca, tarefas recorrentes, validacao com foto em baixa resolucao, exclusao automatica de imagens, XP/niveis/premios, mesada, cofrinho de metas e avatares grandes/foto de perfil."
+  "notes": "Primeira versao Beta Teste (APK Android gerado via Expo EAS Build) com Modo Responsavel, Modo Crianca, tarefas recorrentes, validacao com foto em baixa resolucao, exclusao automatica de imagens, XP/niveis/premios, mesada, cofrinho de metas e avatares grandes/foto de perfil."
 }
