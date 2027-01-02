@@ -128,15 +128,6 @@ export function AvatarSelector({
                   </View>
                 ) : null}
               </View>
-              <Text
-                numberOfLines={1}
-                style={[
-                  styles.avatarLabel,
-                  isSelected && { color: accentColor, fontWeight: '900' },
-                ]}
-              >
-                {av.label}
-              </Text>
             </TouchableOpacity>
           );
         })}

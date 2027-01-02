@@ -123,7 +123,7 @@ export const AVATARS = [
     image: require('../../assets/avatars/fantasy_astronaut.jpg'),
   },
 
-  // Pessoas & Familia (estilo Netflix / Animacao)
+  // Pessoas & Familia (estilo Netflix / Animacao - 100% padronizados)
   {
     key: 'person_mom',
     category: 'people',
@@ -132,42 +132,6 @@ export const AVATARS = [
     bg: '#6D28D9',
     ring: '#8B5CF6',
     image: require('../../assets/avatars/person_mom.jpg'),
-  },
-  {
-    key: 'person_dad',
-    category: 'people',
-    label: 'Pai',
-    emoji: '💙',
-    bg: '#1D4ED8',
-    ring: '#3B82F6',
-    image: require('../../assets/avatars/person_dad.png'),
-  },
-  {
-    key: 'person_girl',
-    category: 'people',
-    label: 'Menina',
-    emoji: '🌸',
-    bg: '#DB2777',
-    ring: '#F43F5E',
-    image: require('../../assets/avatars/person_girl.png'),
-  },
-  {
-    key: 'person_boy',
-    category: 'people',
-    label: 'Menino',
-    emoji: '⚡',
-    bg: '#0E7490',
-    ring: '#06B6D4',
-    image: require('../../assets/avatars/person_boy.png'),
-  },
-  {
-    key: 'person_grandma',
-    category: 'people',
-    label: 'Vovó',
-    emoji: '💛',
-    bg: '#B45309',
-    ring: '#F59E0B',
-    image: require('../../assets/avatars/person_grandma.png'),
   },
   {
     key: 'person_grandpa',
@@ -186,15 +150,19 @@ const LEGACY_AVATAR_MAP = {
   avatar_dino: 'fantasy_warrior',
   avatar_lion: 'fantasy_warrior',
   avatar_fox: 'fantasy_elf',
-  avatar_panda: 'person_boy',
+  avatar_panda: 'fantasy_astronaut',
   avatar_rocket: 'fantasy_astronaut',
-  avatar_cat: 'person_girl',
+  avatar_cat: 'fantasy_princess',
   fantasy_witch: 'fantasy_fairy',
   fantasy_elf_girl: 'fantasy_elf',
   fantasy_prince: 'fantasy_warrior',
   fantasy_mermaid: 'fantasy_queen',
   person_woman: 'person_mom',
-  person_man: 'person_dad',
+  person_man: 'person_grandpa',
+  person_dad: 'person_grandpa',
+  person_girl: 'fantasy_heroine',
+  person_boy: 'fantasy_warrior',
+  person_grandma: 'person_mom',
 };
 
 export const TASK_ICONS = [
