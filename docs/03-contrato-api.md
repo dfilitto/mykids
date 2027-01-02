@@ -132,6 +132,8 @@ Ou em caso de reprovação com direito a refazer hoje:
 
 | Método | Endpoint | Acesso | Descrição |
 |---|---|---|---|
+| `GET` | `/reward-presets` | Responsável | Lista a biblioteca de prêmios pré-definidos armazenadas no MySQL (`reward_presets`), com categorias, faixas etárias, nível sugerido e IDs já ativos na família. |
+| `POST` | `/rewards/from-presets` | Responsável | Ativa em lote 1 ou mais `preset_ids` para toda a família (`child_id: null`) ou para um filho específico. |
 | `GET` | `/rewards` | Responsável / Criança | Lista prêmios por nível configurados e status de desbloqueio. |
 | `POST` | `/rewards` | Responsável | Cadastra novo prêmio para um nível específico (família toda ou filho específico). |
 | `PATCH` | `/rewards/{rewardId}` | Responsável | Edita ou desativa prêmio. |

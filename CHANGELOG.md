@@ -7,6 +7,10 @@ O formato segue a convenção [Keep a Changelog](https://keepachangelog.com/pt-B
 ## [Unreleased]
 
 ### Added
+- **Biblioteca de Prêmios Pré-definidos ("✨ Modelos Prontos") no MySQL**:
+  - Migration `backend/database/migrations/004_reward_presets.sql` criando a tabela `reward_presets` (pronta para o futuro CMS) com 16 prêmios curados do Nível 2 ao 10 divididos em 4 categorias (**Lazer**, **Passeios**, **Privilégios**, **Especiais**) e faixa etária sugerida, além da coluna `level_rewards.preset_id`.
+  - Novos endpoints `GET /api/v1/reward-presets` e `POST /api/v1/rewards/from-presets` (com suporte a prêmio para **Toda a família** ou **filho específico**).
+  - Modal **✨ Modelos de Prêmios** em `GuardianFamilyScreen` (aba Prêmios) com seletor de destinatário, filtros por categoria e faixa etária, ativação múltipla, selo **`Já ativo ✓`**, **`Personalizar ✏️`** e novos ícones de prêmios (`🍕`, `📚`, `👑`, `⛺`).
 - **Biblioteca de Tarefas Pré-definidas ("✨ Modelos Prontos") no MySQL + Edição/Remoção de Prêmios**:
   - Migration `backend/database/migrations/003_task_presets.sql` criando a tabela `task_presets` (pronta para gestão via CMS futuro) com 16 modelos curados divididos em 4 categorias (**Quarto**, **Casa**, **Estudos**, **Hábitos**) e tags de faixa etária sugerida (`4-7 anos`, `6-10 anos`, `8-13 anos`, `Todas as idades`), além da coluna `task_templates.preset_id`.
   - Novos endpoints `GET /api/v1/task-presets` e `POST /api/v1/tasks/from-presets` para consulta da biblioteca (marcando modelos já ativos na família) e ativação em lote para 1 ou mais filhos.

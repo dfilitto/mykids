@@ -230,8 +230,12 @@ export const REWARD_ICONS = [
   { key: 'reward_trophy', label: 'Troféu', emoji: '🏆' },
   { key: 'reward_movie', label: 'Filme', emoji: '🎬' },
   { key: 'reward_icecream', label: 'Sorvete', emoji: '🍦' },
+  { key: 'reward_pizza', label: 'Pizza', emoji: '🍕' },
   { key: 'reward_game', label: 'Jogo', emoji: '🎮' },
   { key: 'reward_park', label: 'Passeio', emoji: '🎢' },
+  { key: 'reward_crown', label: 'Privilégio', emoji: '👑' },
+  { key: 'reward_book', label: 'Livro', emoji: '📚' },
+  { key: 'reward_camp', label: 'Cabana', emoji: '⛺' },
   { key: 'reward_gift', label: 'Presente', emoji: '🎁' },
 ];
 

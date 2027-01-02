@@ -297,6 +297,9 @@ export const api = {
   },
 
   // Rewards
+  listRewardPresets: () => request('/reward-presets'),
+  createRewardsFromPresets: (payload) =>
+    request('/rewards/from-presets', { method: 'POST', body: payload }),
   listRewards: () => request('/rewards'),
   createReward: (payload) => request('/rewards', { method: 'POST', body: payload }),
   updateReward: (rewardId, payload) =>

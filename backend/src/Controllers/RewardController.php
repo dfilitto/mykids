@@ -13,6 +13,138 @@ use MyKids\Services\PushService;
 
 final class RewardController
 {
+    public static function listPresets(Request $request): void
+    {
+        $familyId = (int) $request->auth['family_id'];
+        $pdo = Database::connection();
+
+        $stmt = $pdo->query(
+            'SELECT id, category, age_range, title, description, icon_key, suggested_level, sort_order
+             FROM reward_presets
+             WHERE is_active = 1
+             ORDER BY sort_order ASC, id ASC'
+        );
+
+        $activeStmt = $pdo->prepare(
+            'SELECT DISTINCT preset_id
+             FROM level_rewards
+             WHERE family_id = :fid AND is_active = 1 AND preset_id IS NOT NULL'
+        );
+        $activeStmt->execute([':fid' => $familyId]);
+        $activeIds = array_map('intval', array_column($activeStmt->fetchAll(), 'preset_id'));
+
+        $presets = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $pid = (int) $row['id'];
+            $presets[] = [
+                'id' => $pid,
+                'category' => (string) $row['category'],
+                'age_range' => (string) $row['age_range'],
+                'title' => (string) $row['title'],
+                'description' => $row['description'],
+                'icon_key' => (string) $row['icon_key'],
+                'suggested_level' => (int) $row['suggested_level'],
+                'sort_order' => (int) $row['sort_order'],
+                'already_active' => in_array($pid, $activeIds, true),
+            ];
+        }
+
+        Response::json([
+            'presets' => $presets,
+            'active_preset_ids' => $activeIds,
+        ]);
+    }
+
+    public static function createFromPresets(Request $request): void
+    {
+        $familyId = (int) $request->auth['family_id'];
+        $guardianId = (int) $request->auth['guardian_id'];
+
+        $presetIds = $request->input('preset_ids', []);
+        if (!is_array($presetIds)) {
+            $presetIds = [];
+        }
+        $presetIds = array_values(array_unique(array_filter(array_map('intval', $presetIds), static fn (int $id): bool => $id > 0)));
+
+        $childIdRaw = $request->input('child_id');
+        $childId = ($childIdRaw !== null && (int) $childIdRaw > 0) ? (int) $childIdRaw : null;
+
+        if ($presetIds === [] || count($presetIds) > 25) {
+            Response::error('VALIDATION_ERROR', 'Selecione pelo menos 1 modelo de premio.', 422);
+        }
+
+        $pdo = Database::connection();
+
+        if ($childId !== null) {
+            $check = $pdo->prepare('SELECT id FROM children WHERE id = :id AND family_id = :fid LIMIT 1');
+            $check->execute([':id' => $childId, ':fid' => $familyId]);
+            if (!$check->fetch()) {
+                Response::error('VALIDATION_ERROR', 'Crianca invalida nesta familia.', 422);
+            }
+        }
+
+        $placeholders = implode(',', array_fill(0, count($presetIds), '?'));
+        $stmt = $pdo->prepare(
+            "SELECT * FROM reward_presets WHERE is_active = 1 AND id IN ({$placeholders}) ORDER BY sort_order ASC, id ASC"
+        );
+        $stmt->execute($presetIds);
+        $foundPresets = $stmt->fetchAll();
+
+        if ($foundPresets === []) {
+            Response::error('NOT_FOUND', 'Nenhum modelo de premio valido encontrado.', 404);
+        }
+
+        $created = [];
+        $pdo->beginTransaction();
+        try {
+            $insert = $pdo->prepare(
+                'INSERT INTO level_rewards (family_id, preset_id, child_id, level_required, title, description, icon_key)
+                 VALUES (:family_id, :preset_id, :child_id, :level_required, :title, :description, :icon_key)'
+            );
+
+            foreach ($foundPresets as $p) {
+                $pid = (int) $p['id'];
+                $level = max(2, min(100, (int) $p['suggested_level']));
+                $insert->execute([
+                    ':family_id' => $familyId,
+                    ':preset_id' => $pid,
+                    ':child_id' => $childId,
+                    ':level_required' => $level,
+                    ':title' => (string) $p['title'],
+                    ':description' => $p['description'],
+                    ':icon_key' => (string) $p['icon_key'],
+                ]);
+
+                $rewardId = (int) $pdo->lastInsertId();
+                $created[] = [
+                    'id' => $rewardId,
+                    'preset_id' => $pid,
+                    'child_id' => $childId,
+                    'level_required' => $level,
+                    'title' => (string) $p['title'],
+                    'description' => $p['description'],
+                    'icon_key' => (string) $p['icon_key'],
+                    'is_active' => true,
+                ];
+            }
+
+            AuditLogger::log($pdo, $familyId, 'guardian', $guardianId, 'level_rewards_created_from_presets', 'level_reward', null, [
+                'preset_ids' => array_column($created, 'preset_id'),
+                'child_id' => $childId,
+            ]);
+
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+
+        Response::json([
+            'created_count' => count($created),
+            'rewards' => $created,
+        ], 201, 'Premios ativados com sucesso.');
+    }
+
     public static function index(Request $request): void
     {
         $auth = $request->auth;
@@ -71,6 +203,7 @@ final class RewardController
         foreach ($stmtCatalog->fetchAll() as $row) {
             $catalog[] = [
                 'id' => (int) $row['id'],
+                'preset_id' => isset($row['preset_id']) && $row['preset_id'] !== null ? (int) $row['preset_id'] : null,
                 'child_id' => $row['child_id'] !== null ? (int) $row['child_id'] : null,
                 'child_name' => $row['child_name'],
                 'level_required' => (int) $row['level_required'],
@@ -129,6 +262,8 @@ final class RewardController
         $iconKey = Validator::cleanString($request->input('icon_key', 'reward_trophy'), 40) ?: 'reward_trophy';
         $childIdRaw = $request->input('child_id');
         $childId = ($childIdRaw !== null && (int) $childIdRaw > 0) ? (int) $childIdRaw : null;
+        $presetIdRaw = $request->input('preset_id');
+        $presetId = ($presetIdRaw !== null && (int) $presetIdRaw > 0) ? (int) $presetIdRaw : null;
 
         $errors = [];
         if (mb_strlen($title, 'UTF-8') < 2) {
@@ -152,11 +287,12 @@ final class RewardController
         }
 
         $stmt = $pdo->prepare(
-            'INSERT INTO level_rewards (family_id, child_id, level_required, title, description, icon_key)
-             VALUES (:family_id, :child_id, :level_required, :title, :description, :icon_key)'
+            'INSERT INTO level_rewards (family_id, preset_id, child_id, level_required, title, description, icon_key)
+             VALUES (:family_id, :preset_id, :child_id, :level_required, :title, :description, :icon_key)'
         );
         $stmt->execute([
             ':family_id' => $familyId,
+            ':preset_id' => $presetId,
             ':child_id' => $childId,
             ':level_required' => $levelRequired,
             ':title' => $title,
@@ -169,6 +305,7 @@ final class RewardController
 
         Response::json([
             'id' => $rewardId,
+            'preset_id' => $presetId,
             'child_id' => $childId,
             'level_required' => $levelRequired,
             'title' => $title,
@@ -208,6 +345,18 @@ final class RewardController
         $isActive = array_key_exists('is_active', $request->body)
             ? (bool) $request->input('is_active')
             : (bool) $existing['is_active'];
+        $childId = $existing['child_id'] !== null ? (int) $existing['child_id'] : null;
+        if (array_key_exists('child_id', $request->body)) {
+            $childIdRaw = $request->input('child_id');
+            $childId = ($childIdRaw !== null && (int) $childIdRaw > 0) ? (int) $childIdRaw : null;
+            if ($childId !== null) {
+                $check = $pdo->prepare('SELECT id FROM children WHERE id = :id AND family_id = :fid LIMIT 1');
+                $check->execute([':id' => $childId, ':fid' => $familyId]);
+                if (!$check->fetch()) {
+                    Response::error('VALIDATION_ERROR', 'Crianca invalida nesta familia.', 422);
+                }
+            }
+        }
 
         if (mb_strlen($title, 'UTF-8') < 2 || $levelRequired < 2 || $levelRequired > 100) {
             Response::error('VALIDATION_ERROR', 'Titulo ou nivel invalido.', 422);
@@ -215,10 +364,11 @@ final class RewardController
 
         $pdo->prepare(
             'UPDATE level_rewards
-             SET title = :title, description = :description, level_required = :level_required,
-                 icon_key = :icon_key, is_active = :is_active
+             SET child_id = :child_id, title = :title, description = :description,
+                 level_required = :level_required, icon_key = :icon_key, is_active = :is_active
              WHERE id = :id AND family_id = :fid'
         )->execute([
+            ':child_id' => $childId,
             ':title' => $title,
             ':description' => $description !== '' ? $description : null,
             ':level_required' => $levelRequired,
@@ -232,6 +382,7 @@ final class RewardController
 
         Response::json([
             'id' => $rewardId,
+            'child_id' => $childId,
             'level_required' => $levelRequired,
             'title' => $title,
             'description' => $description,

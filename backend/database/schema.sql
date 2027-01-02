@@ -182,6 +182,7 @@ CREATE TABLE IF NOT EXISTS task_executions (
 CREATE TABLE IF NOT EXISTS level_rewards (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     family_id BIGINT UNSIGNED NOT NULL,
+    preset_id BIGINT UNSIGNED NULL DEFAULT NULL,
     child_id BIGINT UNSIGNED NULL DEFAULT NULL COMMENT 'NULL = valido para todos os filhos da familia',
     level_required INT UNSIGNED NOT NULL,
     title VARCHAR(140) NOT NULL,
@@ -380,6 +381,25 @@ CREATE TABLE IF NOT EXISTS task_presets (
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     KEY idx_presets_active_sort (is_active, category, sort_order)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------------------------------------------------------
+-- 15. Modelos Pre-definidos de Premios (Biblioteca pronta para futuro CMS)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS reward_presets (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    category ENUM('lazer', 'passeios', 'privilegios', 'especiais') NOT NULL DEFAULT 'lazer',
+    age_range VARCHAR(40) NOT NULL DEFAULT 'Todas as idades',
+    title VARCHAR(140) NOT NULL,
+    description TEXT NULL,
+    icon_key VARCHAR(40) NOT NULL DEFAULT 'reward_trophy',
+    suggested_level INT UNSIGNED NOT NULL DEFAULT 2,
+    sort_order INT UNSIGNED NOT NULL DEFAULT 100,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_reward_presets_active_sort (is_active, category, sort_order)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET foreign_key_checks = 1;

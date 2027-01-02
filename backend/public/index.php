@@ -108,6 +108,8 @@ $router->get('/api/v1/executions/{executionId}/photo', [ExecutionController::cla
 $router->post('/api/v1/executions/{executionId}/review', [ExecutionController::class, 'review'], $requireGuardian);
 
 // Niveis & Premios
+$router->get('/api/v1/reward-presets', [RewardController::class, 'listPresets'], $requireGuardian);
+$router->post('/api/v1/rewards/from-presets', [RewardController::class, 'createFromPresets'], $requireGuardian);
 $router->get('/api/v1/rewards', [RewardController::class, 'index'], $requireAny);
 $router->post('/api/v1/rewards', [RewardController::class, 'store'], $requireGuardian);
 $router->patch('/api/v1/rewards/{rewardId}', [RewardController::class, 'update'], $requireGuardian);

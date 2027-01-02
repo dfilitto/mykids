@@ -1,5 +1,6 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -30,6 +31,22 @@ import {
   formatBrlFromCents,
   getRewardEmoji,
 } from '../../theme/theme';
+
+const REWARD_PRESET_CATEGORIES = [
+  { key: 'all', label: '✨ Todos' },
+  { key: 'lazer', label: '🎬 Lazer' },
+  { key: 'passeios', label: '🍦 Passeios' },
+  { key: 'privilegios', label: '👑 Privilégios' },
+  { key: 'especiais', label: '🎁 Especiais' },
+];
+
+const REWARD_PRESET_AGES = [
+  { key: 'all', label: 'Todas as faixas' },
+  { key: '4-7 anos', label: '4-7 anos' },
+  { key: '6-10 anos', label: '6-10 anos' },
+  { key: '8-13 anos', label: '8-13 anos' },
+  { key: 'Todas as idades', label: 'Qualquer idade' },
+];
 
 export function GuardianFamilyScreen() {
   const { guardian, family, refreshSession, enterSharedChildMode, logout } = useAuth();
@@ -68,6 +85,17 @@ export function GuardianFamilyScreen() {
   const [rewardDesc, setRewardDesc] = useState('');
   const [rewardLevel, setRewardLevel] = useState('2');
   const [rewardIcon, setRewardIcon] = useState('reward_trophy');
+  const [rewardChildId, setRewardChildId] = useState(null);
+  const [rewardPresetId, setRewardPresetId] = useState(null);
+
+  // Modal Biblioteca de Modelos Prontos de Premios
+  const [presetModal, setPresetModal] = useState(false);
+  const [rewardPresets, setRewardPresets] = useState([]);
+  const [presetsLoading, setPresetsLoading] = useState(false);
+  const [presetCategory, setPresetCategory] = useState('all');
+  const [presetAge, setPresetAge] = useState('all');
+  const [selectedPresetIds, setSelectedPresetIds] = useState([]);
+  const [presetChildId, setPresetChildId] = useState(null);
 
   // Modal Bonus Manual
   const [bonusChild, setBonusChild] = useState(null);
@@ -280,6 +308,8 @@ export function GuardianFamilyScreen() {
 
   const openNewRewardModal = () => {
     setEditingReward(null);
+    setRewardPresetId(null);
+    setRewardChildId(null);
     setRewardTitle('');
     setRewardDesc('');
     setRewardLevel('2');
@@ -289,12 +319,85 @@ export function GuardianFamilyScreen() {
 
   const openEditRewardModal = (rw) => {
     setEditingReward(rw);
+    setRewardPresetId(rw.preset_id || null);
+    setRewardChildId(rw.child_id || null);
     setRewardTitle(rw.title || '');
     setRewardDesc(rw.description || '');
     setRewardLevel(String(rw.level_required || 2));
     setRewardIcon(rw.icon_key || 'reward_trophy');
     setRewardModal(true);
   };
+
+  const openRewardPresetsModal = async () => {
+    setPresetCategory('all');
+    setPresetAge('all');
+    setSelectedPresetIds([]);
+    setPresetChildId(null);
+    setPresetModal(true);
+    setPresetsLoading(true);
+    try {
+      const res = await api.listRewardPresets();
+      setRewardPresets(res.presets || []);
+    } catch (e) {
+      showAlert('Erro', e.message || 'Não foi possível carregar os modelos de prêmios.');
+    } finally {
+      setPresetsLoading(false);
+    }
+  };
+
+  const togglePresetSelection = (id) => {
+    setSelectedPresetIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const customizeRewardPreset = (preset) => {
+    setPresetModal(false);
+    setEditingReward(null);
+    setRewardPresetId(preset.id);
+    setRewardChildId(presetChildId);
+    setRewardTitle(preset.title || '');
+    setRewardDesc(preset.description || '');
+    setRewardLevel(String(preset.suggested_level || 2));
+    setRewardIcon(preset.icon_key || 'reward_trophy');
+    setRewardModal(true);
+  };
+
+  const handleActivateSelectedPresets = async () => {
+    if (selectedPresetIds.length === 0) {
+      showAlert('Selecione um modelo', 'Toque em pelo menos 1 prêmio para ativar.');
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await api.createRewardsFromPresets({
+        preset_ids: selectedPresetIds,
+        child_id: presetChildId,
+      });
+      setPresetModal(false);
+      setSelectedPresetIds([]);
+      await loadAll();
+      const count = res.created_count || selectedPresetIds.length;
+      showAlert(
+        'Prêmios ativados! 🏆',
+        count === 1
+          ? '1 prêmio foi adicionado ao catálogo da família.'
+          : `${count} prêmios foram adicionados ao catálogo da família.`
+      );
+    } catch (e) {
+      showAlert('Erro', e.message || 'Não foi possível ativar os prêmios selecionados.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const filteredRewardPresets = useMemo(() => {
+    return rewardPresets.filter((p) => {
+      if (presetCategory !== 'all' && p.category !== presetCategory) return false;
+      if (presetAge !== 'all' && p.age_range !== presetAge) return false;
+      return true;
+    });
+  }, [rewardPresets, presetCategory, presetAge]);
 
   const handleSaveReward = async () => {
     if (rewardTitle.trim().length < 2) {
@@ -313,6 +416,8 @@ export function GuardianFamilyScreen() {
         description: rewardDesc.trim() || null,
         level_required: levelNum,
         icon_key: rewardIcon,
+        child_id: rewardChildId,
+        ...(rewardPresetId ? { preset_id: rewardPresetId } : {}),
       };
       if (editingReward) {
         await api.updateReward(editingReward.id, payload);
@@ -321,6 +426,7 @@ export function GuardianFamilyScreen() {
       }
       setRewardModal(false);
       setEditingReward(null);
+      setRewardPresetId(null);
       setRewardTitle('');
       setRewardDesc('');
       loadAll();
@@ -583,12 +689,22 @@ export function GuardianFamilyScreen() {
         {/* PREMIOS */}
         {section === 'rewards' ? (
           <>
-            <PrimaryButton
-              title="+ Novo Prêmio por Nível"
-              color={COLORS.parentPrimary}
-              onPress={openNewRewardModal}
-              style={{ marginBottom: 14 }}
-            />
+            <View style={[styles.btnRow, { marginBottom: 14 }]}>
+              <PrimaryButton
+                title="✨ Modelos Prontos"
+                color={COLORS.childPrimary}
+                onPress={openRewardPresetsModal}
+                style={{ flex: 1.15 }}
+                textStyle={{ fontSize: 14 }}
+              />
+              <PrimaryButton
+                title="+ Novo Prêmio"
+                color={COLORS.parentPrimary}
+                onPress={openNewRewardModal}
+                style={{ flex: 1 }}
+                textStyle={{ fontSize: 14 }}
+              />
+            </View>
 
             {unlockedRewards.length > 0 ? (
               <>
@@ -638,6 +754,9 @@ export function GuardianFamilyScreen() {
                     <View style={{ flex: 1 }}>
                       <Text style={styles.cardTitle}>{rw.title}</Text>
                       {rw.description ? <Text style={styles.subText}>{rw.description}</Text> : null}
+                      <Text style={styles.rewardScopeText}>
+                        {rw.child_name ? `👤 Exclusivo para ${rw.child_name}` : '👨‍👩‍👧‍👦 Válido para toda a família'}
+                      </Text>
                     </View>
                     <StatusBadge label={`Nível ${rw.level_required}`} tone="purple" />
                   </View>
@@ -833,54 +952,272 @@ export function GuardianFamilyScreen() {
         </SafeAreaView>
       </Modal>
 
+      {/* Modal Biblioteca de Modelos Prontos de Premios */}
+      <Modal visible={presetModal} animationType="slide" onRequestClose={() => setPresetModal(false)}>
+        <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
+          <View style={styles.modalHeader}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.modalTitle}>✨ Modelos de Prêmios</Text>
+              <Text style={styles.presetHeaderSub}>
+                Escolha vários níveis de uma vez ou personalize cada prêmio
+              </Text>
+            </View>
+            <TouchableOpacity onPress={() => setPresetModal(false)}>
+              <Text style={styles.linkText}>Fechar</Text>
+            </TouchableOpacity>
+          </View>
+
+          <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 110 }]}>
+            {/* Destinatario: Toda a familia ou filho especifico */}
+            <Text style={styles.filterLabel}>Para quem vale o prêmio?</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
+              <View style={styles.chipRow}>
+                <TouchableOpacity
+                  onPress={() => setPresetChildId(null)}
+                  style={[styles.targetChip, presetChildId === null && styles.targetChipActive]}
+                >
+                  <Text style={[styles.targetChipText, presetChildId === null && styles.targetChipTextActive]}>
+                    👨‍👩‍👧‍👦 Toda a família
+                  </Text>
+                </TouchableOpacity>
+                {childrenList.map((kid) => {
+                  const active = presetChildId === kid.id;
+                  return (
+                    <TouchableOpacity
+                      key={kid.id}
+                      onPress={() => setPresetChildId(kid.id)}
+                      style={[styles.targetChip, active && styles.targetChipActive]}
+                    >
+                      <AvatarCircle
+                        avatarKey={kid.avatar_key}
+                        photoUrl={kid.avatar_photo_url}
+                        size={22}
+                      />
+                      <Text style={[styles.targetChipText, active && styles.targetChipTextActive]}>
+                        {kid.nickname || kid.name}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </ScrollView>
+
+            {/* Filtro Categoria */}
+            <Text style={styles.filterLabel}>Categoria</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
+              <View style={styles.chipRow}>
+                {REWARD_PRESET_CATEGORIES.map((cat) => {
+                  const active = presetCategory === cat.key;
+                  return (
+                    <TouchableOpacity
+                      key={cat.key}
+                      onPress={() => setPresetCategory(cat.key)}
+                      style={[styles.filterChip, active && styles.filterChipActive]}
+                    >
+                      <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>
+                        {cat.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </ScrollView>
+
+            {/* Filtro Faixa Etaria */}
+            <Text style={styles.filterLabel}>Faixa etária sugerida</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
+              <View style={styles.chipRow}>
+                {REWARD_PRESET_AGES.map((age) => {
+                  const active = presetAge === age.key;
+                  return (
+                    <TouchableOpacity
+                      key={age.key}
+                      onPress={() => setPresetAge(age.key)}
+                      style={[styles.ageChip, active && styles.ageChipActive]}
+                    >
+                      <Text style={[styles.ageChipText, active && styles.ageChipTextActive]}>
+                        {age.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </ScrollView>
+
+            {presetsLoading ? (
+              <View style={{ paddingVertical: 40, alignItems: 'center' }}>
+                <ActivityIndicator size="large" color={COLORS.childPrimary} />
+                <Text style={[styles.subText, { marginTop: 10 }]}>Carregando biblioteca de prêmios...</Text>
+              </View>
+            ) : filteredRewardPresets.length === 0 ? (
+              <EmptyState
+                emoji="🔍"
+                title="Nenhum modelo neste filtro"
+                subtitle="Tente trocar a categoria ou a faixa etária para ver mais ideias."
+              />
+            ) : (
+              filteredRewardPresets.map((preset) => {
+                const isSelected = selectedPresetIds.includes(preset.id);
+                return (
+                  <TouchableOpacity
+                    key={preset.id}
+                    activeOpacity={0.85}
+                    onPress={() => togglePresetSelection(preset.id)}
+                    style={[styles.presetCard, isSelected && styles.presetCardSelected]}
+                  >
+                    <View style={styles.presetTopRow}>
+                      <View style={[styles.presetCheck, isSelected && styles.presetCheckActive]}>
+                        {isSelected ? <Text style={styles.presetCheckMark}>✓</Text> : null}
+                      </View>
+                      <Text style={styles.presetEmoji}>{getRewardEmoji(preset.icon_key)}</Text>
+                      <View style={{ flex: 1 }}>
+                        <View style={styles.presetTitleRow}>
+                          <Text style={styles.cardTitle}>{preset.title}</Text>
+                        </View>
+                        {preset.description ? (
+                          <Text style={styles.subText}>{preset.description}</Text>
+                        ) : null}
+                      </View>
+                    </View>
+
+                    <View style={styles.presetFooter}>
+                      <View style={styles.presetBadges}>
+                        <StatusBadge label={`🏆 Nível ${preset.suggested_level}`} tone="purple" />
+                        <View style={styles.agePill}>
+                          <Text style={styles.agePillText}>👶 {preset.age_range}</Text>
+                        </View>
+                        {preset.already_active ? (
+                          <StatusBadge label="Já ativo ✓" tone="success" />
+                        ) : null}
+                      </View>
+
+                      <TouchableOpacity
+                        onPress={() => customizeRewardPreset(preset)}
+                        style={styles.customizeBtn}
+                      >
+                        <Text style={styles.customizeBtnText}>Personalizar ✏️</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })
+            )}
+          </ScrollView>
+
+          <View style={styles.presetBottomBar}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.presetBottomCount}>
+                {selectedPresetIds.length === 0
+                  ? 'Toque nos cards para selecionar'
+                  : selectedPresetIds.length === 1
+                    ? '1 prêmio selecionado'
+                    : `${selectedPresetIds.length} prêmios selecionados`}
+              </Text>
+              <Text style={styles.presetBottomTarget}>
+                {presetChildId === null
+                  ? 'Para toda a família'
+                  : `Para ${childrenList.find((c) => c.id === presetChildId)?.nickname || childrenList.find((c) => c.id === presetChildId)?.name || 'filho'}`}
+              </Text>
+            </View>
+            <PrimaryButton
+              title={
+                selectedPresetIds.length > 0
+                  ? `Ativar (${selectedPresetIds.length})`
+                  : 'Ativar'
+              }
+              color={COLORS.childPrimary}
+              loading={saving}
+              disabled={selectedPresetIds.length === 0}
+              onPress={handleActivateSelectedPresets}
+              style={{ minWidth: 136, minHeight: 46 }}
+            />
+          </View>
+        </SafeAreaView>
+      </Modal>
+
       {/* Modal Novo / Editar Premio */}
       <Modal visible={rewardModal} transparent animationType="fade" onRequestClose={() => setRewardModal(false)}>
         <View style={styles.backdrop}>
-          <View style={styles.modalCard}>
-            <Text style={styles.cardTitle}>
-              {editingReward ? 'Editar Prêmio de Nível' : 'Novo Prêmio de Nível'}
-            </Text>
-            <InputField
-              label="Nível necessário (a partir do 2)"
-              value={rewardLevel}
-              onChangeText={(t) => setRewardLevel(t.replace(/\D/g, ''))}
-              keyboardType="number-pad"
-              style={{ marginTop: 10 }}
-            />
-            <InputField
-              label="Prêmio"
-              value={rewardTitle}
-              onChangeText={setRewardTitle}
-              placeholder="Ex.: Escolher o filme de sexta"
-            />
-            <InputField
-              label="Descrição (opcional)"
-              value={rewardDesc}
-              onChangeText={setRewardDesc}
-              placeholder="Ex.: Com direito a pipoca!"
-            />
-            <View style={styles.avatarGrid}>
-              {REWARD_ICONS.map((ic) => (
-                <TouchableOpacity
-                  key={ic.key}
-                  onPress={() => setRewardIcon(ic.key)}
-                  style={[styles.avatarPick, rewardIcon === ic.key && styles.avatarPickActive]}
-                >
-                  <Text style={{ fontSize: 24 }}>{ic.emoji}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-            <View style={styles.btnRow}>
-              <PrimaryButton title="Cancelar" outline color={COLORS.textSecondary} onPress={() => setRewardModal(false)} style={{ flex: 1 }} />
-              <PrimaryButton
-                title={editingReward ? 'Salvar Alterações' : 'Salvar Prêmio'}
-                color={COLORS.parentPrimary}
-                loading={saving}
-                onPress={handleSaveReward}
-                style={{ flex: 1.3 }}
+          <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }} keyboardShouldPersistTaps="handled">
+            <View style={styles.modalCard}>
+              <Text style={styles.cardTitle}>
+                {editingReward ? 'Editar Prêmio de Nível' : 'Novo Prêmio de Nível'}
+              </Text>
+
+              {childrenList.length > 0 ? (
+                <>
+                  <Text style={[styles.filterLabel, { marginTop: 10 }]}>Para quem?</Text>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }}>
+                    <View style={styles.chipRow}>
+                      <TouchableOpacity
+                        onPress={() => setRewardChildId(null)}
+                        style={[styles.targetChip, rewardChildId === null && styles.targetChipActive]}
+                      >
+                        <Text style={[styles.targetChipText, rewardChildId === null && styles.targetChipTextActive]}>
+                          👨‍👩‍👧‍👦 Toda a família
+                        </Text>
+                      </TouchableOpacity>
+                      {childrenList.map((kid) => {
+                        const active = rewardChildId === kid.id;
+                        return (
+                          <TouchableOpacity
+                            key={kid.id}
+                            onPress={() => setRewardChildId(kid.id)}
+                            style={[styles.targetChip, active && styles.targetChipActive]}
+                          >
+                            <Text style={[styles.targetChipText, active && styles.targetChipTextActive]}>
+                              {kid.nickname || kid.name}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </ScrollView>
+                </>
+              ) : null}
+
+              <InputField
+                label="Nível necessário (a partir do 2)"
+                value={rewardLevel}
+                onChangeText={(t) => setRewardLevel(t.replace(/\D/g, ''))}
+                keyboardType="number-pad"
+                style={{ marginTop: 10 }}
               />
+              <InputField
+                label="Prêmio"
+                value={rewardTitle}
+                onChangeText={setRewardTitle}
+                placeholder="Ex.: Escolher o filme de sexta"
+              />
+              <InputField
+                label="Descrição (opcional)"
+                value={rewardDesc}
+                onChangeText={setRewardDesc}
+                placeholder="Ex.: Com direito a pipoca!"
+              />
+              <View style={styles.avatarGrid}>
+                {REWARD_ICONS.map((ic) => (
+                  <TouchableOpacity
+                    key={ic.key}
+                    onPress={() => setRewardIcon(ic.key)}
+                    style={[styles.avatarPick, rewardIcon === ic.key && styles.avatarPickActive]}
+                  >
+                    <Text style={{ fontSize: 24 }}>{ic.emoji}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              <View style={styles.btnRow}>
+                <PrimaryButton title="Cancelar" outline color={COLORS.textSecondary} onPress={() => setRewardModal(false)} style={{ flex: 1 }} />
+                <PrimaryButton
+                  title={editingReward ? 'Salvar Alterações' : 'Salvar Prêmio'}
+                  color={COLORS.parentPrimary}
+                  loading={saving}
+                  onPress={handleSaveReward}
+                  style={{ flex: 1.3 }}
+                />
+              </View>
             </View>
-          </View>
+          </ScrollView>
         </View>
       </Modal>
 
@@ -991,5 +1328,200 @@ const styles = StyleSheet.create({
   avatarPickActive: {
     borderColor: COLORS.parentPrimary,
     backgroundColor: COLORS.parentSoft,
+  },
+  rewardScopeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.textMuted,
+    marginTop: 4,
+  },
+  presetHeaderSub: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
+    marginTop: 2,
+  },
+  filterLabel: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: COLORS.textSecondary,
+    marginBottom: 6,
+  },
+  chipRow: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingRight: 16,
+  },
+  targetChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: COLORS.border,
+  },
+  targetChipActive: {
+    borderColor: COLORS.childPrimary,
+    backgroundColor: COLORS.childSoft,
+  },
+  targetChipText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.textSecondary,
+  },
+  targetChipTextActive: {
+    color: COLORS.childPrimaryDark,
+  },
+  filterChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: COLORS.border,
+  },
+  filterChipActive: {
+    backgroundColor: COLORS.parentPrimary,
+    borderColor: COLORS.parentPrimary,
+  },
+  filterChipText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.textSecondary,
+  },
+  filterChipTextActive: {
+    color: '#FFFFFF',
+  },
+  ageChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: '#F1F5F9',
+    borderWidth: 1,
+    borderColor: 'transparent',
+  },
+  ageChipActive: {
+    backgroundColor: COLORS.childSoft,
+    borderColor: COLORS.childPrimary,
+  },
+  ageChipText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.textSecondary,
+  },
+  ageChipTextActive: {
+    color: COLORS.childPrimaryDark,
+  },
+  presetCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 14,
+    marginBottom: 12,
+    borderWidth: 2,
+    borderColor: COLORS.border,
+  },
+  presetCardSelected: {
+    borderColor: COLORS.childPrimary,
+    backgroundColor: '#FAF5FF',
+  },
+  presetTopRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+  },
+  presetCheck: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: COLORS.textMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 2,
+  },
+  presetCheckActive: {
+    backgroundColor: COLORS.childPrimary,
+    borderColor: COLORS.childPrimary,
+  },
+  presetCheckMark: {
+    color: '#FFFFFF',
+    fontWeight: '900',
+    fontSize: 13,
+  },
+  presetEmoji: {
+    fontSize: 28,
+    marginTop: -2,
+  },
+  presetTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  presetFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 12,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+  },
+  presetBadges: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
+  },
+  agePill: {
+    backgroundColor: '#F1F5F9',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  agePillText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.textSecondary,
+  },
+  customizeBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
+    backgroundColor: COLORS.parentSoft,
+  },
+  customizeBtnText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: COLORS.parentPrimary,
+  },
+  presetBottomBar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+  },
+  presetBottomCount: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: COLORS.text,
+  },
+  presetBottomTarget: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
+    marginTop: 2,
   },
 });
