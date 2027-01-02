@@ -96,3 +96,16 @@ Registro cronológico de decisões, entregas e avanços do projeto.
 - Projeto vinculado à conta Expo `@danilo.filitto/mykids` (`projectId: 0b0315ae-187f-4bfa-8446-fd4b558169f6`) com Keystore Android gerada na nuvem.
 - Build Android `preview` (`c55c6b04-ef7d-4899-aefe-3366922ba573`) finalizado com sucesso (77 MB) e publicado em `https://mykids.dfilitto.com.br/downloads/mykids-beta.apk`.
 - Atualizado `backend/downloads/release.json` ativando automaticamente o botão **"Baixar APK Android"** na Landing Page Beta (`https://mykids.dfilitto.com.br/`).
+
+---
+
+## 2027-01-01 — Redesign Visual Comercial, Cofrinho Estilo Inter e Avatar/Foto Editável pela Criança
+
+### Entregas Realizadas
+- Liberado no backend (`ProfileAvatarController` + `public/index.php`) para que a própria criança/adolescente altere seu apelido, avatar grande ou foto de perfil diretamente no Modo Criança.
+- Instalado `expo-linear-gradient` e redesenhadas as telas principais com acabamento de app comercial:
+  - **Barra de Abas Lúdica**: cantos arredondados elevados, cápsulas ativas coloridas por tema (Missões roxo, Carteira dourado, Cofrinho laranja-Inter com ícone `piggy-bank`, Prêmios azul-céu).
+  - **Cofrinho estilo Porquinho do Inter**: hero em gradiente laranja/coral com saldo em R\$ + Coins, botões circulares (`Guardar`, `Resgatar`, `Novo Objetivo`), dicas de educação financeira e depósito rápido em 1 toque (`+10`, `+25`, `+50` coins).
+  - **Missões**: hero em gradiente com avatar clicável (`📷`) para personalizar perfil, card de progresso do dia, calendário semanal com bolinhas de status e cards de missão com barra lateral colorida.
+  - **Carteira, Prêmios, Boas-Vindas e Home do Responsável**: cartão digital MyKids Pay, trilha vertical conectada de níveis/prêmios e cabeçalhos em gradiente com cards KPI elevados.
+- Atualizada a versão Web 24h em `https://mykids.dfilitto.com.br/app/` e API na Hostinger.

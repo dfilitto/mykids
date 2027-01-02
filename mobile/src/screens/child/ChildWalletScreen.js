@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect } from '@react-navigation/native';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
@@ -27,7 +28,6 @@ export function ChildWalletScreen() {
   const [redemptions, setRedemptions] = useState([]);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Modal pedir mesada
   const [redeemOpen, setRedeemOpen] = useState(false);
   const [coinsInput, setCoinsInput] = useState('');
   const [noteInput, setNoteInput] = useState('');
@@ -59,7 +59,9 @@ export function ChildWalletScreen() {
   const coinsPerBrl = family?.coins_per_brl || 10;
   const minRedeem = family?.min_redemption_coins || 50;
   const balance = txData.coins_balance ?? child?.coins_balance ?? 0;
+  const locked = txData.coins_locked_goals ?? 0;
   const estimatedCents = Math.round((balance * 100) / Math.max(1, coinsPerBrl));
+  const lockedCents = Math.round((locked * 100) / Math.max(1, coinsPerBrl));
   const previewCents = Math.round(((Number(coinsInput) || 0) * 100) / Math.max(1, coinsPerBrl));
 
   const handleRequestRedemption = async () => {
@@ -99,35 +101,65 @@ export function ChildWalletScreen() {
     return { label: 'Aguardando ⏳', tone: 'warning' };
   };
 
+  const txIcon = (type) => {
+    if (type === 'earn_task') return { emoji: '⭐', bg: COLORS.successSoft };
+    if (type === 'bonus_manual') return { emoji: '🎁', bg: COLORS.coinSoft };
+    if (type === 'goal_deposit') return { emoji: '🐷', bg: '#FFF0E5' };
+    if (type === 'goal_withdraw') return { emoji: '🎉', bg: '#E0F2FE' };
+    if (type === 'redeem_request') return { emoji: '💸', bg: COLORS.dangerSoft };
+    return { emoji: '🪙', bg: '#F1F5F9' };
+  };
+
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadData} />}
       >
-        <Text style={styles.title}>Minha Carteira 🪙</Text>
+        <Text style={styles.pageEyebrow}>CONTA DIGITAL INFANTIL</Text>
+        <Text style={styles.title}>Minha Carteira</Text>
 
-        <View style={styles.walletCard}>
-          <Text style={styles.walletLabel}>Coins Disponíveis</Text>
-          <Text style={styles.walletCoins}>🪙 {balance}</Text>
-          <Text style={styles.walletMoney}>
-            Equivale a {formatBrlFromCents(estimatedCents)} em mesada
-          </Text>
-          <Text style={styles.walletSub}>
-            Guardado no Cofrinho: 🐷 {txData.coins_locked_goals || 0} coins • Taxa: {coinsPerBrl} coins = R$ 1,00
-          </Text>
+        {/* Cartao Digital Dourado */}
+        <LinearGradient
+          colors={['#B45309', '#D97706', '#F59E0B']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.bankCard}
+        >
+          <View style={styles.bankDecor} />
+          <View style={styles.rowBetween}>
+            <View style={styles.chipMock} />
+            <Text style={styles.cardBrand}>MYKIDS PAY</Text>
+          </View>
+
+          <Text style={styles.walletLabel}>Saldo Disponível para Mesada</Text>
+          <Text style={styles.walletMoneyBig}>{formatBrlFromCents(estimatedCents)}</Text>
+          <Text style={styles.walletCoinsSub}>🪙 {balance} coins livres</Text>
+
+          <View style={styles.cardFooterRow}>
+            <View>
+              <Text style={styles.footerMiniLabel}>NO COFRINHO</Text>
+              <Text style={styles.footerMiniVal}>
+                🐷 {locked} coins ({formatBrlFromCents(lockedCents)})
+              </Text>
+            </View>
+            <View style={{ alignItems: 'flex-end' }}>
+              <Text style={styles.footerMiniLabel}>TAXA DA FAMÍLIA</Text>
+              <Text style={styles.footerMiniVal}>{coinsPerBrl} coins = R$ 1</Text>
+            </View>
+          </View>
 
           <PrimaryButton
-            title="Pedir Mesada (Trocar Coins) 💸"
+            title="💸 Pedir Mesada (Trocar Coins)"
             color="#FFFFFF"
-            textStyle={{ color: COLORS.coinDark }}
+            textStyle={{ color: '#B45309' }}
             onPress={() => {
               setCoinsInput(String(Math.min(balance, Math.max(minRedeem, balance))));
               setRedeemOpen(true);
             }}
-            style={{ marginTop: 14 }}
+            style={{ marginTop: 16 }}
           />
-        </View>
+        </LinearGradient>
 
         {redemptions.length > 0 ? (
           <>
@@ -135,12 +167,12 @@ export function ChildWalletScreen() {
             {redemptions.map((req) => {
               const st = redStatus(req.status);
               return (
-                <Card key={req.id}>
+                <Card key={req.id} style={{ paddingVertical: 14 }}>
                   <View style={styles.rowBetween}>
                     <View>
                       <Text style={styles.moneyItem}>{formatBrlFromCents(req.money_amount_cents)}</Text>
                       <Text style={styles.subText}>
-                        {req.coins_amount} coins • {formatDateBr(req.created_at)}
+                        🪙 {req.coins_amount} coins • {formatDateBr(req.created_at)}
                       </Text>
                     </View>
                     <StatusBadge label={st.label} tone={st.tone} />
@@ -151,23 +183,27 @@ export function ChildWalletScreen() {
           </>
         ) : null}
 
-        <Text style={styles.sectionTitle}>Extrato de Coins</Text>
+        <Text style={styles.sectionTitle}>Extrato de Movimentações</Text>
         {(txData.transactions || []).length === 0 ? (
           <EmptyState
             emoji="📒"
-            title="Extrato vazio"
-            subtitle="Complete suas missões de hoje para ganhar suas primeiras coins!"
+            title="Extrato zerado por enquanto"
+            subtitle="Complete suas missões de hoje para começar a ver suas coins entrando aqui!"
           />
         ) : (
           txData.transactions.map((tx) => {
             const positive = tx.amount >= 0;
+            const icon = txIcon(tx.type);
             return (
-              <Card key={tx.id} style={{ paddingVertical: 12 }}>
-                <View style={styles.rowBetween}>
+              <Card key={tx.id} style={styles.txCard}>
+                <View style={styles.txRow}>
+                  <View style={[styles.txIconWrap, { backgroundColor: icon.bg }]}>
+                    <Text style={{ fontSize: 20 }}>{icon.emoji}</Text>
+                  </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.txDesc}>{tx.description}</Text>
                     <Text style={styles.subText}>
-                      {formatDateBr(tx.created_at)} • Saldo: {tx.balance_after} coins
+                      {formatDateBr(tx.created_at)} • Saldo: {tx.balance_after} 🪙
                     </Text>
                   </View>
                   <Text style={[styles.txAmount, { color: positive ? COLORS.success : COLORS.danger }]}>
@@ -220,22 +256,65 @@ export function ChildWalletScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.childBg },
-  scroll: { padding: 18, paddingBottom: 32 },
-  title: { fontSize: 23, fontWeight: '900', color: COLORS.childPrimaryDark, marginBottom: 14 },
-  walletCard: {
-    backgroundColor: '#D97706',
-    borderRadius: 22,
+  safe: { flex: 1, backgroundColor: '#FFFDF7' },
+  scroll: { padding: 18, paddingBottom: 34 },
+  pageEyebrow: { fontSize: 11, fontWeight: '900', color: COLORS.coinDark, letterSpacing: 1 },
+  title: { fontSize: 25, fontWeight: '900', color: COLORS.text, marginBottom: 14 },
+  bankCard: {
+    borderRadius: 24,
     padding: 20,
-    marginBottom: 18,
+    marginBottom: 20,
+    overflow: 'hidden',
+    position: 'relative',
+    shadowColor: '#B45309',
+    shadowOpacity: 0.28,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 8,
   },
-  walletLabel: { color: '#FEF3C7', fontWeight: '700', fontSize: 13 },
-  walletCoins: { color: '#FFFFFF', fontWeight: '900', fontSize: 36, marginTop: 4 },
-  walletMoney: { color: '#FEF3C7', fontWeight: '800', fontSize: 16, marginTop: 2 },
-  walletSub: { color: '#FDE68A', fontSize: 12, marginTop: 6 },
-  sectionTitle: { fontSize: 17, fontWeight: '900', color: COLORS.childPrimaryDark, marginBottom: 10, marginTop: 4 },
+  bankDecor: {
+    position: 'absolute',
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    top: -60,
+    right: -50,
+  },
+  chipMock: {
+    width: 38,
+    height: 28,
+    borderRadius: 6,
+    backgroundColor: 'rgba(254, 243, 199, 0.85)',
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+  },
+  cardBrand: { color: '#FEF3C7', fontWeight: '900', fontSize: 13, letterSpacing: 1.5 },
+  walletLabel: { color: '#FEF3C7', fontWeight: '700', fontSize: 12, marginTop: 18 },
+  walletMoneyBig: { color: '#FFFFFF', fontWeight: '900', fontSize: 38, letterSpacing: -0.5, marginTop: 2 },
+  walletCoinsSub: { color: '#FEF3C7', fontWeight: '800', fontSize: 15, marginTop: 2 },
+  cardFooterRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 16,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.22)',
+  },
+  footerMiniLabel: { color: '#FDE68A', fontSize: 10, fontWeight: '800', letterSpacing: 0.6 },
+  footerMiniVal: { color: '#FFFFFF', fontSize: 12, fontWeight: '800', marginTop: 2 },
+  sectionTitle: { fontSize: 17, fontWeight: '900', color: COLORS.text, marginBottom: 10, marginTop: 4 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
-  moneyItem: { fontSize: 16, fontWeight: '900', color: COLORS.text },
+  moneyItem: { fontSize: 17, fontWeight: '900', color: COLORS.text },
+  txCard: { paddingVertical: 12, paddingHorizontal: 14, marginBottom: 10 },
+  txRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  txIconWrap: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   txDesc: { fontSize: 14, fontWeight: '700', color: COLORS.text },
   txAmount: { fontSize: 15, fontWeight: '900' },
   subText: { fontSize: 12, color: COLORS.textSecondary, marginTop: 2 },
@@ -245,11 +324,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 20,
   },
-  modalCard: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: 20 },
+  modalCard: { backgroundColor: '#FFFFFF', borderRadius: 22, padding: 20 },
   modalTitle: { fontSize: 18, fontWeight: '900', color: COLORS.text },
   previewBox: {
     backgroundColor: COLORS.coinSoft,
-    borderRadius: 12,
+    borderRadius: 14,
     padding: 12,
     alignItems: 'center',
     marginBottom: 12,

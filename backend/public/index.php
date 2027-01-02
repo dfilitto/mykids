@@ -87,7 +87,8 @@ $router->get('/api/v1/children', [ChildController::class, 'index'], $requireGuar
 $router->post('/api/v1/children', [ChildController::class, 'store'], $requireGuardian);
 $router->patch('/api/v1/children/{childId}', [ChildController::class, 'update'], $requireGuardian);
 $router->post('/api/v1/children/{childId}/regenerate-code', [ChildController::class, 'regenerateCode'], $requireGuardian);
-$router->post('/api/v1/children/{childId}/avatar-photo', [ProfileAvatarController::class, 'uploadChildPhoto'], $requireGuardian);
+$router->patch('/api/v1/children/{childId}/profile', [ProfileAvatarController::class, 'updateChildProfile'], $requireAny);
+$router->post('/api/v1/children/{childId}/avatar-photo', [ProfileAvatarController::class, 'uploadChildPhoto'], $requireAny);
 $router->get('/api/v1/children/{childId}/avatar', [ProfileAvatarController::class, 'showChildPhoto'], $requireAny);
 $router->get('/api/v1/children/{childId}/dashboard', [ChildController::class, 'dashboard'], $requireAny);
 

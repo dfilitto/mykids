@@ -34,6 +34,7 @@ $pass = Env::get('FTP_PASS', '');
 $remoteBase = rtrim((string) Env::get('FTP_REMOTE_DIR', '/'), '/');
 $passive = Env::bool('FTP_PASSIVE', true);
 $includeEnv = in_array('--include-env', $argv, true);
+$includeApk = in_array('--include-apk', $argv, true);
 
 if ($host === '' || $user === '' || $pass === '') {
     fwrite(STDERR, "Erro: FTP_HOST, FTP_USER e FTP_PASS sao obrigatorios em backend/.deploy.env.\n");
@@ -99,6 +100,11 @@ foreach ($iterator as $item) {
 
     $topSegment = explode('/', $relative)[0];
     if (in_array($topSegment, $excludeTop, true)) {
+        continue;
+    }
+
+    // Pula binarios .apk pesados em deploys comuns (use --include-apk para envia-los)
+    if (!$includeApk && str_ends_with(strtolower($relative), '.apk')) {
         continue;
     }
 

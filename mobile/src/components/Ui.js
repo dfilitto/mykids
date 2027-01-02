@@ -120,7 +120,15 @@ export function ProgressBar({ percent = 0, color = COLORS.xp, height = 10, bg = 
   );
 }
 
-export function AvatarCircle({ avatarKey, photoUrl = null, localPhotoUri = null, size = 60, showAccent = true }) {
+export function AvatarCircle({
+  avatarKey,
+  photoUrl = null,
+  localPhotoUri = null,
+  size = 60,
+  showAccent = true,
+  editable = false,
+  ringColor = null,
+}) {
   const meta = getAvatarMeta(avatarKey);
   const [loadedUri, setLoadedUri] = useState(null);
 
@@ -149,7 +157,8 @@ export function AvatarCircle({ avatarKey, photoUrl = null, localPhotoUri = null,
     };
   }, [photoUrl, localPhotoUri]);
 
-  const badgeSize = Math.max(18, Math.round(size * 0.34));
+  const badgeSize = Math.max(20, Math.round(size * 0.36));
+  const resolvedRing = ringColor || meta.ring || COLORS.parentPrimary;
 
   return (
     <View style={{ width: size, height: size, position: 'relative' }}>
@@ -159,8 +168,8 @@ export function AvatarCircle({ avatarKey, photoUrl = null, localPhotoUri = null,
           height: size,
           borderRadius: size / 2,
           backgroundColor: meta.bg,
-          borderWidth: 2.5,
-          borderColor: meta.ring || COLORS.parentPrimary,
+          borderWidth: 3,
+          borderColor: resolvedRing,
           alignItems: 'center',
           justifyContent: 'center',
           overflow: 'hidden',
@@ -173,7 +182,26 @@ export function AvatarCircle({ avatarKey, photoUrl = null, localPhotoUri = null,
         )}
       </View>
 
-      {!loadedUri && showAccent && meta.accent && size >= 50 ? (
+      {editable ? (
+        <View
+          style={{
+            position: 'absolute',
+            right: -3,
+            bottom: -3,
+            width: badgeSize + 4,
+            height: badgeSize + 4,
+            borderRadius: (badgeSize + 4) / 2,
+            backgroundColor: '#FFFFFF',
+            borderWidth: 2,
+            borderColor: resolvedRing,
+            alignItems: 'center',
+            justifyContent: 'center',
+            elevation: 3,
+          }}
+        >
+          <Text style={{ fontSize: Math.round(badgeSize * 0.58) }}>📷</Text>
+        </View>
+      ) : !loadedUri && showAccent && meta.accent && size >= 50 ? (
         <View
           style={{
             position: 'absolute',
@@ -184,7 +212,7 @@ export function AvatarCircle({ avatarKey, photoUrl = null, localPhotoUri = null,
             borderRadius: badgeSize / 2,
             backgroundColor: '#FFFFFF',
             borderWidth: 1.5,
-            borderColor: meta.ring || COLORS.border,
+            borderColor: resolvedRing,
             alignItems: 'center',
             justifyContent: 'center',
           }}
@@ -212,24 +240,24 @@ export function EmptyState({ emoji = '✨', title, subtitle, actionLabel, onActi
 const styles = StyleSheet.create({
   card: {
     backgroundColor: COLORS.surface,
-    borderRadius: 16,
+    borderRadius: 20,
     padding: 16,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: '#E8EDF5',
     shadowColor: '#0F172A',
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
   },
   button: {
-    borderRadius: 12,
+    borderRadius: 14,
     paddingVertical: 13,
     paddingHorizontal: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 46,
+    minHeight: 48,
   },
   buttonDisabled: {
     opacity: 0.55,
