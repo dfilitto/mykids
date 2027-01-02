@@ -1,5 +1,6 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -12,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { api } from '../../services/api';
 import { confirmDialog, showAlert } from '../../services/feedback';
@@ -31,6 +33,16 @@ import {
   getTaskEmoji,
 } from '../../theme/theme';
 
+const PRESET_CATEGORIES = [
+  { key: 'all', label: 'Todas' },
+  { key: 'quarto', label: '🛏️ Quarto' },
+  { key: 'casa', label: '🍽️ Casa' },
+  { key: 'estudos', label: '📚 Estudos' },
+  { key: 'habitos', label: '🪥 Hábitos' },
+];
+
+const AGE_FILTERS = ['Todas', '4-7 anos', '6-10 anos', '8-13 anos', 'Todas as idades'];
+
 export function GuardianTasksScreen({ navigation }) {
   const [tasks, setTasks] = useState([]);
   const [childrenList, setChildrenList] = useState([]);
@@ -39,6 +51,7 @@ export function GuardianTasksScreen({ navigation }) {
   // Modal Criar/Editar tarefa
   const [modalOpen, setModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
+  const [sourcePresetId, setSourcePresetId] = useState(null);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [categoryIcon, setCategoryIcon] = useState('task_bed');
@@ -50,6 +63,16 @@ export function GuardianTasksScreen({ navigation }) {
   const [selectedChildIds, setSelectedChildIds] = useState([]);
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
+
+  // Modal Biblioteca de Modelos Prontos (MySQL task_presets)
+  const [presetsOpen, setPresetsOpen] = useState(false);
+  const [presetsLoading, setPresetsLoading] = useState(false);
+  const [presets, setPresets] = useState([]);
+  const [presetCategory, setPresetCategory] = useState('all');
+  const [presetAge, setPresetAge] = useState('Todas');
+  const [selectedPresetIds, setSelectedPresetIds] = useState([]);
+  const [presetChildIds, setPresetChildIds] = useState([]);
+  const [activatingPresets, setActivatingPresets] = useState(false);
 
   const loadData = useCallback(async () => {
     setRefreshing(true);
@@ -80,6 +103,7 @@ export function GuardianTasksScreen({ navigation }) {
       return;
     }
     setEditingTask(null);
+    setSourcePresetId(null);
     setTitle('');
     setDescription('');
     setCategoryIcon('task_bed');
@@ -95,6 +119,7 @@ export function GuardianTasksScreen({ navigation }) {
 
   const openEditModal = (task) => {
     setEditingTask(task);
+    setSourcePresetId(null);
     setTitle(task.title);
     setDescription(task.description || '');
     setCategoryIcon(task.category_icon || 'task_star');
@@ -107,6 +132,98 @@ export function GuardianTasksScreen({ navigation }) {
     setFormError('');
     setModalOpen(true);
   };
+
+  const openPresetsLibrary = async () => {
+    if (childrenList.length === 0) {
+      showAlert(
+        'Cadastre um filho primeiro',
+        'Antes de ativar modelos de tarefas, cadastre pelo menos um filho na aba Família.'
+      );
+      navigation.navigate('Familia');
+      return;
+    }
+    setPresetCategory('all');
+    setPresetAge('Todas');
+    setSelectedPresetIds([]);
+    setPresetChildIds(childrenList.map((c) => c.id));
+    setPresetsOpen(true);
+    setPresetsLoading(true);
+    try {
+      const res = await api.listTaskPresets();
+      setPresets(res.presets || []);
+    } catch (e) {
+      showAlert('Erro', e.message || 'Falha ao carregar biblioteca de modelos.');
+    } finally {
+      setPresetsLoading(false);
+    }
+  };
+
+  const customizePreset = (preset) => {
+    setPresetsOpen(false);
+    setEditingTask(null);
+    setSourcePresetId(preset.id);
+    setTitle(preset.title);
+    setDescription(preset.description || '');
+    setCategoryIcon(preset.category_icon || 'task_star');
+    setCoinsReward(String(preset.coins_reward));
+    setXpReward(String(preset.xp_reward));
+    setRequiresPhoto(Boolean(preset.requires_photo));
+    setRecurrenceType(preset.recurrence_type || 'daily');
+    setRecurrenceDays(
+      preset.recurrence_days?.length ? preset.recurrence_days : [1, 2, 3, 4, 5]
+    );
+    setSelectedChildIds(
+      presetChildIds.length > 0 ? presetChildIds : childrenList.map((c) => c.id)
+    );
+    setFormError('');
+    setModalOpen(true);
+  };
+
+  const togglePreset = (id) => {
+    setSelectedPresetIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const togglePresetChild = (id) => {
+    setPresetChildIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const handleActivateSelectedPresets = async () => {
+    if (selectedPresetIds.length === 0) return;
+    if (presetChildIds.length === 0) {
+      showAlert('Selecione um filho', 'Escolha pelo menos um filho no topo para receber os modelos.');
+      return;
+    }
+
+    setActivatingPresets(true);
+    try {
+      const res = await api.createTasksFromPresets({
+        preset_ids: selectedPresetIds,
+        child_ids: presetChildIds,
+      });
+      setPresetsOpen(false);
+      await loadData();
+      showAlert(
+        'Modelos ativados! ✨',
+        `${res.created_count || selectedPresetIds.length} tarefa(s) adicionada(s) à rotina da família!`
+      );
+    } catch (e) {
+      showAlert('Erro', e.message || 'Não foi possível ativar os modelos.');
+    } finally {
+      setActivatingPresets(false);
+    }
+  };
+
+  const filteredPresets = useMemo(() => {
+    return presets.filter((p) => {
+      const catOk = presetCategory === 'all' || p.category === presetCategory;
+      const ageOk = presetAge === 'Todas' || p.age_range === presetAge;
+      return catOk && ageOk;
+    });
+  }, [presets, presetCategory, presetAge]);
 
   const toggleChild = (id) => {
     setSelectedChildIds((prev) =>
@@ -147,6 +264,7 @@ export function GuardianTasksScreen({ navigation }) {
         recurrence_type: recurrenceType,
         recurrence_days: recurrenceType === 'weekly_days' ? recurrenceDays : null,
         child_ids: selectedChildIds,
+        ...(sourcePresetId ? { preset_id: sourcePresetId } : {}),
       };
 
       if (editingTask) {
@@ -192,12 +310,10 @@ export function GuardianTasksScreen({ navigation }) {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadData} />}
       >
         <View style={styles.headerRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.title}>Tarefas da Família</Text>
-            <Text style={styles.subtitle}>
-              Crie atividades individuais ou compartilhadas entre seus filhos.
-            </Text>
-          </View>
+          <Text style={styles.title}>Tarefas da Família</Text>
+          <Text style={styles.subtitle}>
+            Crie tarefas do zero ou ative modelos prontos por categoria e idade.
+          </Text>
         </View>
 
         {childrenList.length === 0 ? (
@@ -214,21 +330,32 @@ export function GuardianTasksScreen({ navigation }) {
             />
           </Card>
         ) : (
-          <PrimaryButton
-            title="+ Adicionar Nova Tarefa"
-            color={COLORS.parentPrimary}
-            onPress={openCreateModal}
-            style={{ marginBottom: 16 }}
-          />
+          <View style={styles.topBtnsRow}>
+            <PrimaryButton
+              title="+ Nova Tarefa"
+              color={COLORS.parentPrimary}
+              onPress={openCreateModal}
+              style={{ flex: 1 }}
+              textStyle={{ fontSize: 13 }}
+            />
+            <PrimaryButton
+              title="✨ Modelos Prontos"
+              color={COLORS.childPrimary}
+              onPress={openPresetsLibrary}
+              style={{ flex: 1.15 }}
+              textStyle={{ fontSize: 13 }}
+            />
+          </View>
         )}
 
         {tasks.length === 0 ? (
           <EmptyState
             emoji="📋"
             title="Nenhuma tarefa cadastrada"
-            subtitle="Crie atividades como arrumar a cama, lavar a louça ou fazer a lição de casa!"
-            actionLabel={childrenList.length > 0 ? 'Criar Primeira Tarefa' : 'Cadastrar Primeiro Filho'}
-            onAction={childrenList.length > 0 ? openCreateModal : () => navigation.navigate('Familia')}
+            subtitle="Comece em segundos usando nossos Modelos Prontos ou crie sua própria atividade!"
+            actionLabel={childrenList.length > 0 ? '✨ Abrir Modelos Prontos' : 'Cadastrar Primeiro Filho'}
+            onAction={childrenList.length > 0 ? openPresetsLibrary : () => navigation.navigate('Familia')}
+            accent={childrenList.length > 0 ? COLORS.childPrimary : COLORS.parentPrimary}
           />
         ) : (
           tasks.map((task) => (
@@ -270,6 +397,157 @@ export function GuardianTasksScreen({ navigation }) {
         )}
       </ScrollView>
 
+      {/* Modal Biblioteca de Modelos Prontos */}
+      <Modal visible={presetsOpen} animationType="slide" onRequestClose={() => setPresetsOpen(false)}>
+        <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
+          <View style={styles.modalHeader}>
+            <View>
+              <Text style={styles.modalTitle}>✨ Modelos Prontos</Text>
+              <Text style={styles.modalSub}>Toque nos modelos para ativar ou personalize antes</Text>
+            </View>
+            <TouchableOpacity onPress={() => setPresetsOpen(false)}>
+              <Text style={styles.editLink}>Fechar</Text>
+            </TouchableOpacity>
+          </View>
+
+          <ScrollView contentContainerStyle={styles.presetsScroll}>
+            <Text style={styles.label}>Para quais filhos ativar?</Text>
+            <View style={styles.chipWrap}>
+              {childrenList.map((kid) => {
+                const active = presetChildIds.includes(kid.id);
+                return (
+                  <TouchableOpacity
+                    key={kid.id}
+                    onPress={() => togglePresetChild(kid.id)}
+                    style={[styles.childPickChip, active && styles.chipActive]}
+                  >
+                    <AvatarCircle
+                      avatarKey={kid.avatar_key}
+                      photoUrl={kid.avatar_photo_url}
+                      size={28}
+                    />
+                    <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                      {active ? '✓ ' : ''}
+                      {kid.nickname || kid.name}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            <Text style={styles.label}>Categoria</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+              {PRESET_CATEGORIES.map((cat) => {
+                const active = presetCategory === cat.key;
+                return (
+                  <TouchableOpacity
+                    key={cat.key}
+                    onPress={() => setPresetCategory(cat.key)}
+                    style={[styles.filterPill, active && styles.filterPillActive]}
+                  >
+                    <Text style={[styles.filterText, active && styles.filterTextActive]}>
+                      {cat.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+
+            <Text style={styles.label}>Faixa etária sugerida</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+              {AGE_FILTERS.map((age) => {
+                const active = presetAge === age;
+                return (
+                  <TouchableOpacity
+                    key={age}
+                    onPress={() => setPresetAge(age)}
+                    style={[styles.agePill, active && styles.agePillActive]}
+                  >
+                    <Text style={[styles.filterText, active && styles.ageTextActive]}>
+                      {age === 'Todas' ? 'Todas as faixas' : age}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+
+            {presetsLoading ? (
+              <View style={{ paddingVertical: 40, alignItems: 'center' }}>
+                <ActivityIndicator color={COLORS.childPrimary} />
+                <Text style={[styles.subtitle, { marginTop: 8 }]}>Carregando modelos...</Text>
+              </View>
+            ) : filteredPresets.length === 0 ? (
+              <EmptyState
+                emoji="🔍"
+                title="Nenhum modelo nesse filtro"
+                subtitle="Limpe os filtros acima para ver todos os modelos disponíveis."
+              />
+            ) : (
+              filteredPresets.map((p) => {
+                const isSelected = selectedPresetIds.includes(p.id);
+                return (
+                  <TouchableOpacity
+                    key={p.id}
+                    activeOpacity={0.85}
+                    onPress={() => togglePreset(p.id)}
+                    style={[
+                      styles.presetCard,
+                      isSelected && styles.presetCardSelected,
+                    ]}
+                  >
+                    <View style={styles.presetTop}>
+                      <View style={styles.presetIconBox}>
+                        <Text style={{ fontSize: 26 }}>{getTaskEmoji(p.category_icon)}</Text>
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <View style={styles.presetTitleRow}>
+                          <Text style={styles.taskTitle}>{p.title}</Text>
+                        </View>
+                        {p.description ? (
+                          <Text style={styles.taskDesc}>{p.description}</Text>
+                        ) : null}
+                      </View>
+                      <View style={[styles.checkCircle, isSelected && styles.checkCircleActive]}>
+                        {isSelected ? <Ionicons name="checkmark" size={16} color="#FFFFFF" /> : null}
+                      </View>
+                    </View>
+
+                    <View style={styles.badgesRow}>
+                      <StatusBadge label={`👶 ${p.age_range}`} tone="info" />
+                      <StatusBadge label={`🪙 ${p.coins_reward}`} tone="warning" />
+                      <StatusBadge label={`⚡ ${p.xp_reward} XP`} tone="purple" />
+                      <StatusBadge label={formatRecurrenceLabel(p)} tone="neutral" />
+                      {p.already_active ? <StatusBadge label="Já ativa ✓" tone="success" /> : null}
+                    </View>
+
+                    <View style={styles.presetFooter}>
+                      <Text style={styles.presetHint}>
+                        {p.requires_photo ? '📷 Com foto' : '✅ Sem foto obrigatória'}
+                      </Text>
+                      <TouchableOpacity onPress={() => customizePreset(p)}>
+                        <Text style={styles.customizeLink}>Personalizar ✏️</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })
+            )}
+          </ScrollView>
+
+          {selectedPresetIds.length > 0 ? (
+            <View style={styles.stickyFooter}>
+              <PrimaryButton
+                title={`✨ Ativar ${selectedPresetIds.length} Tarefa(s) Selecionada(s)`}
+                color={COLORS.childPrimary}
+                loading={activatingPresets}
+                onPress={handleActivateSelectedPresets}
+              />
+            </View>
+          ) : null}
+        </SafeAreaView>
+      </Modal>
+
+      {/* Modal Criar / Editar Tarefa */}
       <Modal visible={modalOpen} animationType="slide" onRequestClose={() => setModalOpen(false)}>
         <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
           <KeyboardAvoidingView
@@ -278,7 +556,7 @@ export function GuardianTasksScreen({ navigation }) {
           >
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>
-                {editingTask ? 'Editar Tarefa' : 'Nova Tarefa'}
+                {editingTask ? 'Editar Tarefa' : sourcePresetId ? 'Personalizar Modelo' : 'Nova Tarefa'}
               </Text>
               <TouchableOpacity onPress={() => setModalOpen(false)}>
                 <Text style={styles.editLink}>Cancelar</Text>
@@ -398,7 +676,6 @@ export function GuardianTasksScreen({ navigation }) {
                         avatarKey={kid.avatar_key}
                         photoUrl={kid.avatar_photo_url}
                         size={30}
-                        showAccent={false}
                       />
                       <Text style={[styles.chipText, active && styles.chipTextActive]}>
                         {active ? '✓ ' : ''}
@@ -441,9 +718,11 @@ export function GuardianTasksScreen({ navigation }) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.background },
   scroll: { padding: 18, paddingBottom: 36 },
+  presetsScroll: { padding: 18, paddingBottom: 96 },
   headerRow: { marginBottom: 14 },
   title: { fontSize: 23, fontWeight: '900', color: COLORS.text },
   subtitle: { fontSize: 13, color: COLORS.textSecondary, marginTop: 2 },
+  topBtnsRow: { flexDirection: 'row', gap: 10, marginBottom: 16 },
   warningCard: {
     backgroundColor: '#FFFBEB',
     borderColor: '#FCD34D',
@@ -484,9 +763,96 @@ const styles = StyleSheet.create({
     borderBottomColor: COLORS.border,
     backgroundColor: COLORS.surface,
   },
-  modalTitle: { fontSize: 18, fontWeight: '800', color: COLORS.text },
+  modalTitle: { fontSize: 18, fontWeight: '900', color: COLORS.text },
+  modalSub: { fontSize: 12, color: COLORS.textSecondary, marginTop: 2 },
   label: { fontSize: 13, fontWeight: '700', color: COLORS.textSecondary, marginBottom: 8, marginTop: 6 },
-  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
+  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
+  filterRow: { gap: 8, paddingBottom: 10 },
+  filterPill: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  filterPillActive: {
+    backgroundColor: COLORS.childPrimary,
+    borderColor: COLORS.childPrimary,
+  },
+  filterText: { fontSize: 12, fontWeight: '700', color: COLORS.textSecondary },
+  filterTextActive: { color: '#FFFFFF' },
+  agePill: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  agePillActive: {
+    backgroundColor: COLORS.infoSoft,
+    borderColor: COLORS.info,
+  },
+  ageTextActive: { color: '#1D4ED8', fontWeight: '800' },
+  presetCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    padding: 14,
+    marginBottom: 12,
+    borderWidth: 2,
+    borderColor: '#E8EDF5',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
+  presetCardSelected: {
+    borderColor: COLORS.childPrimary,
+    backgroundColor: '#FAF5FF',
+  },
+  presetTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  presetIconBox: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: '#F3E8FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  presetTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  checkCircle: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 2,
+    borderColor: '#CBD5E1',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFFFFF',
+  },
+  checkCircleActive: {
+    backgroundColor: COLORS.childPrimary,
+    borderColor: COLORS.childPrimary,
+  },
+  presetFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 12,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+  },
+  presetHint: { fontSize: 12, color: COLORS.textMuted, fontWeight: '600' },
+  customizeLink: { fontSize: 13, fontWeight: '800', color: COLORS.childPrimary },
+  stickyFooter: {
+    padding: 16,
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+  },
   chip: {
     paddingHorizontal: 12,
     paddingVertical: 8,

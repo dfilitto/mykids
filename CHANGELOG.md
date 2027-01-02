@@ -7,6 +7,11 @@ O formato segue a convenção [Keep a Changelog](https://keepachangelog.com/pt-B
 ## [Unreleased]
 
 ### Added
+- **Biblioteca de Tarefas Pré-definidas ("✨ Modelos Prontos") no MySQL + Edição/Remoção de Prêmios**:
+  - Migration `backend/database/migrations/003_task_presets.sql` criando a tabela `task_presets` (pronta para gestão via CMS futuro) com 16 modelos curados divididos em 4 categorias (**Quarto**, **Casa**, **Estudos**, **Hábitos**) e tags de faixa etária sugerida (`4-7 anos`, `6-10 anos`, `8-13 anos`, `Todas as idades`), além da coluna `task_templates.preset_id`.
+  - Novos endpoints `GET /api/v1/task-presets` e `POST /api/v1/tasks/from-presets` para consulta da biblioteca (marcando modelos já ativos na família) e ativação em lote para 1 ou mais filhos.
+  - Modal **✨ Modelos Prontos** na aba Tarefas do responsável com seletor visual de filhos, filtros por categoria e faixa etária, seleção múltipla com barra de ativação rápida, badge **`Já ativa ✓`** e botão **`Personalizar ✏️`** para ajustar coins/XP/dias antes de salvar.
+  - Botões de **Editar** e **Remover** prêmio na aba Família → Prêmios (`GuardianFamilyScreen`).
 - **Pacote de 17 Avatares Ilustrados estilo Crunchyroll / Netflix (100% padronizados e sem rótulos)**:
   - Substituídos todos os avatares por 17 retratos ilustrados em estilo anime cel-shaded (`320×320`, 19–29 KB cada) em `mobile/assets/avatars/`: 9 de **Fantasia & Heróis** e 8 de **Família & Pessoas** (masculinos e femininos: pais, crianças, adolescentes e avós).
   - Seletor `AvatarSelector` em grade 3 colunas limpa **sem rótulos de texto** (estilo Netflix/Crunchyroll), mantendo câmera/galeria para foto real.

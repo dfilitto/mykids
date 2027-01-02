@@ -93,6 +93,8 @@ $router->get('/api/v1/children/{childId}/avatar', [ProfileAvatarController::clas
 $router->get('/api/v1/children/{childId}/dashboard', [ChildController::class, 'dashboard'], $requireAny);
 
 // Tarefas & Agenda
+$router->get('/api/v1/task-presets', [TaskController::class, 'listPresets'], $requireGuardian);
+$router->post('/api/v1/tasks/from-presets', [TaskController::class, 'createFromPresets'], $requireGuardian);
 $router->get('/api/v1/tasks', [TaskController::class, 'index'], $requireGuardian);
 $router->post('/api/v1/tasks', [TaskController::class, 'store'], $requireGuardian);
 $router->patch('/api/v1/tasks/{taskId}', [TaskController::class, 'update'], $requireGuardian);

@@ -212,6 +212,9 @@ export const api = {
   getChildDashboard: (childId) => request(`/children/${childId}/dashboard`),
 
   // Tasks & Schedule
+  listTaskPresets: () => request('/task-presets'),
+  createTasksFromPresets: (payload) =>
+    request('/tasks/from-presets', { method: 'POST', body: payload }),
   listTasks: () => request('/tasks'),
   createTask: (payload) => request('/tasks', { method: 'POST', body: payload }),
   updateTask: (taskId, payload) => request(`/tasks/${taskId}`, { method: 'PATCH', body: payload }),

@@ -88,6 +88,7 @@ CREATE TABLE IF NOT EXISTS task_templates (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     family_id BIGINT UNSIGNED NOT NULL,
     created_by BIGINT UNSIGNED NOT NULL,
+    preset_id BIGINT UNSIGNED NULL DEFAULT NULL,
     title VARCHAR(140) NOT NULL,
     description TEXT NULL,
     category_icon VARCHAR(40) NOT NULL DEFAULT 'task_star',
@@ -356,6 +357,29 @@ CREATE TABLE IF NOT EXISTS audit_logs (
     PRIMARY KEY (id),
     KEY idx_audit_family_created (family_id, created_at DESC),
     KEY idx_audit_action (action, created_at DESC)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------------------------------------------------------
+-- 14. Modelos Pre-definidos de Tarefas (Biblioteca pronta para futuro CMS)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS task_presets (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    category ENUM('quarto', 'casa', 'estudos', 'habitos') NOT NULL DEFAULT 'quarto',
+    age_range VARCHAR(40) NOT NULL DEFAULT 'Todas as idades',
+    title VARCHAR(140) NOT NULL,
+    description TEXT NULL,
+    category_icon VARCHAR(40) NOT NULL DEFAULT 'task_star',
+    coins_reward INT UNSIGNED NOT NULL DEFAULT 15,
+    xp_reward INT UNSIGNED NOT NULL DEFAULT 25,
+    requires_photo TINYINT(1) NOT NULL DEFAULT 1,
+    recurrence_type ENUM('once', 'daily', 'weekly_days') NOT NULL DEFAULT 'daily',
+    recurrence_days VARCHAR(20) NULL DEFAULT NULL,
+    sort_order INT UNSIGNED NOT NULL DEFAULT 100,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_presets_active_sort (is_active, category, sort_order)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET foreign_key_checks = 1;

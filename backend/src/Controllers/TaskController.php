@@ -20,6 +20,136 @@ use Throwable;
 
 final class TaskController
 {
+    public static function listPresets(Request $request): void
+    {
+        $familyId = (int) $request->auth['family_id'];
+        $pdo = Database::connection();
+
+        $stmt = $pdo->prepare(
+            'SELECT tp.*,
+                    EXISTS(
+                        SELECT 1 FROM task_templates tt
+                        WHERE tt.family_id = :family_id
+                          AND tt.is_active = 1
+                          AND (tt.preset_id = tp.id OR LOWER(tt.title) = LOWER(tp.title))
+                    ) AS already_active
+             FROM task_presets tp
+             WHERE tp.is_active = 1
+             ORDER BY tp.sort_order ASC, tp.id ASC'
+        );
+        $stmt->execute([':family_id' => $familyId]);
+
+        $presets = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $days = [];
+            if ($row['recurrence_days'] !== null && trim((string) $row['recurrence_days']) !== '') {
+                $days = array_map('intval', explode(',', (string) $row['recurrence_days']));
+            }
+            $presets[] = [
+                'id' => (int) $row['id'],
+                'category' => (string) $row['category'],
+                'age_range' => (string) $row['age_range'],
+                'title' => (string) $row['title'],
+                'description' => $row['description'] !== null ? (string) $row['description'] : null,
+                'category_icon' => (string) $row['category_icon'],
+                'coins_reward' => (int) $row['coins_reward'],
+                'xp_reward' => (int) $row['xp_reward'],
+                'requires_photo' => (bool) $row['requires_photo'],
+                'recurrence_type' => (string) $row['recurrence_type'],
+                'recurrence_days' => $days,
+                'already_active' => (bool) $row['already_active'],
+            ];
+        }
+
+        Response::json(['presets' => $presets]);
+    }
+
+    public static function createFromPresets(Request $request): void
+    {
+        $familyId = (int) $request->auth['family_id'];
+        $guardianId = (int) $request->auth['guardian_id'];
+        $timezone = (string) $request->auth['timezone'];
+        $today = DateHelper::todayInTimezone($timezone);
+
+        $rawPresetIds = $request->input('preset_ids', []);
+        $rawChildIds = $request->input('child_ids', []);
+
+        if (!is_array($rawPresetIds) || $rawPresetIds === []) {
+            Response::error('VALIDATION_ERROR', 'Selecione pelo menos um modelo de tarefa.', 422);
+        }
+
+        $presetIds = array_values(array_unique(array_filter(array_map('intval', $rawPresetIds), static fn(int $id): bool => $id > 0)));
+        $pdo = Database::connection();
+
+        $childIds = self::validateFamilyChildIds($pdo, $familyId, is_array($rawChildIds) ? $rawChildIds : []);
+        if ($childIds === []) {
+            Response::error('VALIDATION_ERROR', 'Selecione pelo menos uma crianca valida da familia.', 422);
+        }
+
+        $placeholders = implode(',', array_fill(0, count($presetIds), '?'));
+        $stmtPresets = $pdo->prepare("SELECT * FROM task_presets WHERE is_active = 1 AND id IN ({$placeholders}) ORDER BY sort_order ASC");
+        $stmtPresets->execute($presetIds);
+        $presets = $stmtPresets->fetchAll();
+
+        if ($presets === []) {
+            Response::error('NOT_FOUND', 'Modelos selecionados nao encontrados.', 404);
+        }
+
+        $createdCount = 0;
+        $pdo->beginTransaction();
+        try {
+            $stmtIns = $pdo->prepare(
+                'INSERT INTO task_templates
+                 (family_id, created_by, preset_id, title, description, category_icon, coins_reward, xp_reward,
+                  requires_photo, recurrence_type, recurrence_days, start_date, end_date, is_active)
+                 VALUES
+                 (:family_id, :created_by, :preset_id, :title, :description, :category_icon, :coins_reward, :xp_reward,
+                  :requires_photo, :recurrence_type, :recurrence_days, :start_date, NULL, 1)'
+            );
+            $stmtAssign = $pdo->prepare(
+                'INSERT INTO task_assignments (task_template_id, child_id, is_active) VALUES (:tid, :cid, 1)'
+            );
+
+            foreach ($presets as $p) {
+                $stmtIns->execute([
+                    ':family_id' => $familyId,
+                    ':created_by' => $guardianId,
+                    ':preset_id' => (int) $p['id'],
+                    ':title' => (string) $p['title'],
+                    ':description' => $p['description'],
+                    ':category_icon' => (string) $p['category_icon'],
+                    ':coins_reward' => (int) $p['coins_reward'],
+                    ':xp_reward' => (int) $p['xp_reward'],
+                    ':requires_photo' => (int) $p['requires_photo'],
+                    ':recurrence_type' => (string) $p['recurrence_type'],
+                    ':recurrence_days' => $p['recurrence_days'],
+                    ':start_date' => $today,
+                ]);
+                $taskId = (int) $pdo->lastInsertId();
+                foreach ($childIds as $cid) {
+                    $stmtAssign->execute([':tid' => $taskId, ':cid' => $cid]);
+                }
+                $createdCount++;
+            }
+
+            AuditLogger::log($pdo, $familyId, 'guardian', $guardianId, 'tasks_created_from_presets', 'task_template', null, [
+                'preset_ids' => $presetIds,
+                'child_ids' => $childIds,
+                'created_count' => $createdCount,
+            ]);
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
+
+        Response::json([
+            'created_count' => $createdCount,
+        ], 201, "{$createdCount} tarefa(s) ativada(s) com sucesso!");
+    }
+
     public static function index(Request $request): void
     {
         $familyId = (int) $request->auth['family_id'];
@@ -62,19 +192,23 @@ final class TaskController
             Response::error('VALIDATION_ERROR', 'Selecione pelo menos uma crianca valida da familia.', 422, ['child_ids' => 'Obrigatorio']);
         }
 
+        $presetIdRaw = $request->input('preset_id');
+        $presetId = ($presetIdRaw !== null && (int) $presetIdRaw > 0) ? (int) $presetIdRaw : null;
+
         $pdo->beginTransaction();
         try {
             $stmt = $pdo->prepare(
                 'INSERT INTO task_templates
-                 (family_id, created_by, title, description, category_icon, coins_reward, xp_reward,
+                 (family_id, created_by, preset_id, title, description, category_icon, coins_reward, xp_reward,
                   requires_photo, recurrence_type, recurrence_days, start_date, end_date, is_active)
                  VALUES
-                 (:family_id, :created_by, :title, :description, :category_icon, :coins_reward, :xp_reward,
+                 (:family_id, :created_by, :preset_id, :title, :description, :category_icon, :coins_reward, :xp_reward,
                   :requires_photo, :recurrence_type, :recurrence_days, :start_date, :end_date, 1)'
             );
             $stmt->execute([
                 ':family_id' => $familyId,
                 ':created_by' => $guardianId,
+                ':preset_id' => $presetId,
                 ':title' => $validated['title'],
                 ':description' => $validated['description'],
                 ':category_icon' => $validated['category_icon'],

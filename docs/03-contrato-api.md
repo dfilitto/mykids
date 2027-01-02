@@ -1,7 +1,7 @@
 # 03 — Contrato da API REST (`/api/v1`)
 
 Base URL em desenvolvimento: `http://localhost:8000/api/v1`  
-Base URL em produção (Hostinger): `https://api.seudominio.com.br/api/v1`
+Base URL em produção (Hostinger): `https://mykids.dfilitto.com.br/api/v1`
 
 ## Convenções Gerais
 
@@ -43,6 +43,9 @@ Em caso de erro (`400`, `401`, `403`, `404`, `409`, `422`, `500`):
 | `POST` | `/auth/verify-pin` | Responsável | Valida o PIN para sair do Modo Criança no dispositivo compartilhado. |
 | `POST` | `/auth/switch-to-child/{childId}` | Responsável | Gera token temporário de escopo infantil para uso no aparelho do responsável. |
 | `GET` | `/auth/me` | Autenticado | Retorna perfil atual, dados da família e fuso horário/data oficial do servidor. |
+| `PATCH` | `/auth/profile` | Responsável | Atualiza nome e `avatar_key` do responsável. |
+| `POST` | `/auth/avatar-photo` | Responsável | Envia foto de perfil do responsável (`photo_base64` ou `multipart/form-data`). |
+| `GET` | `/guardians/{guardianId}/avatar` | Autenticado | Retorna a foto de perfil do responsável (`image/jpeg`). |
 
 ---
 
@@ -64,6 +67,9 @@ Em caso de erro (`400`, `401`, `403`, `404`, `409`, `422`, `500`):
 | `PATCH` | `/children/{childId}` | Responsável | Edita nome, apelido, data de nascimento, avatar ou ativa/desativa perfil. |
 | `POST` | `/children/{childId}/regenerate-code` | Responsável | Gera novo `access_code` e incrementa `code_version` (invalida sessões antigas). |
 | `GET` | `/children/{childId}/dashboard` | Responsável / Própria Criança | Retorna progresso de nível/XP, saldo de coins, coins no cofrinho, streak, resumo da semana e prêmios. |
+| `PATCH` | `/children/{childId}/profile` | Responsável / Própria Criança | Permite atualizar apelido e `avatar_key` do perfil infantil. |
+| `POST` | `/children/{childId}/avatar-photo` | Responsável / Própria Criança | Envia foto de perfil da criança (`photo_base64` ou `multipart/form-data`). |
+| `GET` | `/children/{childId}/avatar` | Responsável / Própria Criança | Retorna a foto de perfil da criança (`image/jpeg`). |
 
 ---
 
@@ -71,12 +77,14 @@ Em caso de erro (`400`, `401`, `403`, `404`, `409`, `422`, `500`):
 
 | Método | Endpoint | Acesso | Descrição |
 |---|---|---|---|
+| `GET` | `/task-presets` | Responsável | Lista a biblioteca de tarefas pré-definidas armazenadas no MySQL (`task_presets`), com filtros por categoria/faixa etária e IDs já ativos na família. |
+| `POST` | `/tasks/from-presets` | Responsável | Ativa em lote 1 ou mais `preset_ids` para os `child_ids` escolhidos, criando registros em `task_templates` vinculados ao `preset_id`. |
 | `GET` | `/tasks` | Responsável | Lista todos os templates de tarefas da família com seus filhos atribuídos. |
-| `POST` | `/tasks` | Responsável | Cria tarefa avulsa ou recorrente e atribui a 1 ou mais `child_ids`. |
+| `POST` | `/tasks` | Responsável | Cria tarefa avulsa ou recorrente (opcionalmente vinculada a um `preset_id`) e atribui a 1 ou mais `child_ids`. |
 | `PATCH` | `/tasks/{taskId}` | Responsável | Atualiza título, descrição, recompensa, recorrência, status ativo ou lista de `child_ids`. |
 | `DELETE` | `/tasks/{taskId}` | Responsável | Arquiva/desativa logicamente a tarefa (`is_active = 0`), preservando histórico. |
 | `GET` | `/children/{childId}/schedule` | Responsável / Própria Criança | Query `?week_start=YYYY-MM-DD` ou `?date=YYYY-MM-DD`. Retorna agenda com status calculado (`today_pending`, `in_review`, `approved`, `rejected`, `missed`, `upcoming`) e flag `can_interact` (somente `true` para hoje). |
-| `POST` | `/tasks/{taskId}/submit` | Própria Criança | `multipart/form-data`: `photo` (JPEG/WebP <= 500 KB), `child_note` (opcional). Valida no servidor se a tarefa pertence a **hoje**. Muda para `in_review` e envia push ao responsável. |
+| `POST` | `/tasks/{taskId}/submit` | Própria Criança | Aceita JSON com `photo_base64` (preferencial no app mobile) ou `multipart/form-data` com `photo` (JPEG/WebP <= 500 KB) + `child_note` opcional. Valida no servidor se a tarefa pertence a **hoje**. Muda para `in_review` e envia push ao responsável. |
 | `GET` | `/executions/pending-review` | Responsável | Fila de todas as tarefas em análise (`in_review`) da família. |
 | `GET` | `/executions/{executionId}/photo` | Responsável / Própria Criança | Retorna a imagem se `photo_status = 'stored'`. Se já excluída, retorna `410 Gone` com `{ photo_status: "deleted_on_review" | "deleted_expired" }` para o app exibir a imagem padrão. |
 | `POST` | `/executions/{executionId}/review` | Responsável | Body: `{ decision: "approved" | "rejected", review_note?, allow_resubmit? }`. Deleta a foto imediatamente do disco, credita coins+XP (se aprovada), verifica subida de nível/prêmios e envia push à criança. |

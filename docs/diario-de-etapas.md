@@ -119,3 +119,14 @@ Registro cronológico de decisões, entregas e avanços do projeto.
 - Atualizados `AvatarCircle` (`Ui.js`) e `AvatarSelector` para exibir retratos ilustrados em tela cheia no cartão com grade 3 colunas no estilo perfil da Netflix/Crunchyroll.
 - Publicada atualização em `https://mykids.dfilitto.com.br/app/` e sincronizado no GitHub.
 - Removidos rótulos de texto da grade de avatares e completada a coleção 100% padronizada com **17 retratos anime cel-shaded** (9 de Fantasia/Heróis + 8 de Família/Pessoas masculinos e femininos, todos verificados visualmente).
+
+---
+
+## 2027-01-02 — Biblioteca de Tarefas Pré-definidas (Modelos Prontos) e Gestão de Prêmios
+
+### Entregas Realizadas
+- Adicionadas ações de **Editar** e **Remover** prêmios na aba Família → Prêmios do responsável.
+- Criada migration `backend/database/migrations/003_task_presets.sql` e aplicada no MySQL da Hostinger (`u898044484_mykids`), adicionando a tabela `task_presets` (16 tarefas pré-definidas prontas para manutenção via futuro CMS) e a referência `task_templates.preset_id`.
+- Implementados endpoints `GET /api/v1/task-presets` e `POST /api/v1/tasks/from-presets` em `TaskController.php` e `public/index.php`.
+- Criado modal **✨ Modelos Prontos** em `GuardianTasksScreen.js` com filtros por categoria (`Quarto`, `Casa`, `Estudos`, `Hábitos`) e faixa etária (`4-7 anos`, `6-10 anos`, `8-13 anos`, `Todas as idades`), seleção em lote para múltiplos filhos, selo **`Já ativa ✓`** e botão **`Personalizar ✏️`**.
+- Atualizados Web App (`/app/`) na Hostinger, contrato de API (`docs/03-contrato-api.md`) e repositório GitHub (`develop`).
