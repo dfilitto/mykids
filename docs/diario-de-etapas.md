@@ -118,3 +118,4 @@ Registro cronológico de decisões, entregas e avanços do projeto.
 - Criado pacote com 15 avatares ilustrados em alta qualidade (`320×320`, leves ~20–36 KB) em `mobile/assets/avatars/` divididos em **Fantasia & Heróis** (Guerreiro, Heroína, Fada, Mago, Ninja, Princesa, Princesa Real, Elfo, Astronauta) e **Família & Pessoas** (Mãe, Pai, Menina, Menino, Vovó, Vovô).
 - Atualizados `AvatarCircle` (`Ui.js`) e `AvatarSelector` para exibir retratos ilustrados em tela cheia no cartão com grade 3 colunas no estilo perfil da Netflix/Crunchyroll.
 - Publicada atualização em `https://mykids.dfilitto.com.br/app/` e sincronizado no GitHub.
+- Removidos rótulos de texto da grade de avatares e completada a coleção 100% padronizada com **17 retratos anime cel-shaded** (9 de Fantasia/Heróis + 8 de Família/Pessoas masculinos e femininos, todos verificados visualmente).
