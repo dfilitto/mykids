@@ -61,8 +61,9 @@ export function GuardianFamilyScreen() {
   const [parentPhotoFile, setParentPhotoFile] = useState(null);
   const [parentClearPhoto, setParentClearPhoto] = useState(false);
 
-  // Modal Novo Premio
+  // Modal Novo / Editar Premio
   const [rewardModal, setRewardModal] = useState(false);
+  const [editingReward, setEditingReward] = useState(null);
   const [rewardTitle, setRewardTitle] = useState('');
   const [rewardDesc, setRewardDesc] = useState('');
   const [rewardLevel, setRewardLevel] = useState('2');
@@ -277,20 +278,49 @@ export function GuardianFamilyScreen() {
     }
   };
 
-  const handleCreateReward = async () => {
+  const openNewRewardModal = () => {
+    setEditingReward(null);
+    setRewardTitle('');
+    setRewardDesc('');
+    setRewardLevel('2');
+    setRewardIcon('reward_trophy');
+    setRewardModal(true);
+  };
+
+  const openEditRewardModal = (rw) => {
+    setEditingReward(rw);
+    setRewardTitle(rw.title || '');
+    setRewardDesc(rw.description || '');
+    setRewardLevel(String(rw.level_required || 2));
+    setRewardIcon(rw.icon_key || 'reward_trophy');
+    setRewardModal(true);
+  };
+
+  const handleSaveReward = async () => {
     if (rewardTitle.trim().length < 2) {
       showAlert('Atenção', 'Informe o nome do prêmio.');
       return;
     }
+    const levelNum = Number(rewardLevel) || 0;
+    if (levelNum < 2 || levelNum > 100) {
+      showAlert('Atenção', 'O nível do prêmio deve estar entre 2 e 100.');
+      return;
+    }
     setSaving(true);
     try {
-      await api.createReward({
+      const payload = {
         title: rewardTitle.trim(),
         description: rewardDesc.trim() || null,
-        level_required: Number(rewardLevel) || 2,
+        level_required: levelNum,
         icon_key: rewardIcon,
-      });
+      };
+      if (editingReward) {
+        await api.updateReward(editingReward.id, payload);
+      } else {
+        await api.createReward(payload);
+      }
       setRewardModal(false);
+      setEditingReward(null);
       setRewardTitle('');
       setRewardDesc('');
       loadAll();
@@ -299,6 +329,22 @@ export function GuardianFamilyScreen() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleRemoveReward = (rw) => {
+    confirmDialog(
+      'Remover prêmio?',
+      `O prêmio "${rw.title}" (Nível ${rw.level_required}) sairá do catálogo. Prêmios que já foram desbloqueados continuam no histórico.`,
+      async () => {
+        try {
+          await api.updateReward(rw.id, { is_active: false });
+          loadAll();
+        } catch (e) {
+          showAlert('Erro', e.message);
+        }
+      },
+      'Remover'
+    );
   };
 
   const handleDeliverReward = async (unlocked) => {
@@ -540,7 +586,7 @@ export function GuardianFamilyScreen() {
             <PrimaryButton
               title="+ Novo Prêmio por Nível"
               color={COLORS.parentPrimary}
-              onPress={() => setRewardModal(true)}
+              onPress={openNewRewardModal}
               style={{ marginBottom: 14 }}
             />
 
@@ -594,6 +640,14 @@ export function GuardianFamilyScreen() {
                       {rw.description ? <Text style={styles.subText}>{rw.description}</Text> : null}
                     </View>
                     <StatusBadge label={`Nível ${rw.level_required}`} tone="purple" />
+                  </View>
+                  <View style={styles.rewardActions}>
+                    <TouchableOpacity onPress={() => openEditRewardModal(rw)}>
+                      <Text style={styles.linkText}>Editar</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={() => handleRemoveReward(rw)}>
+                      <Text style={styles.dangerLink}>Remover</Text>
+                    </TouchableOpacity>
                   </View>
                 </Card>
               ))
@@ -779,11 +833,13 @@ export function GuardianFamilyScreen() {
         </SafeAreaView>
       </Modal>
 
-      {/* Modal Novo Premio */}
+      {/* Modal Novo / Editar Premio */}
       <Modal visible={rewardModal} transparent animationType="fade" onRequestClose={() => setRewardModal(false)}>
         <View style={styles.backdrop}>
           <View style={styles.modalCard}>
-            <Text style={styles.cardTitle}>Novo Prêmio de Nível</Text>
+            <Text style={styles.cardTitle}>
+              {editingReward ? 'Editar Prêmio de Nível' : 'Novo Prêmio de Nível'}
+            </Text>
             <InputField
               label="Nível necessário (a partir do 2)"
               value={rewardLevel}
@@ -816,7 +872,13 @@ export function GuardianFamilyScreen() {
             </View>
             <View style={styles.btnRow}>
               <PrimaryButton title="Cancelar" outline color={COLORS.textSecondary} onPress={() => setRewardModal(false)} style={{ flex: 1 }} />
-              <PrimaryButton title="Salvar Prêmio" color={COLORS.parentPrimary} loading={saving} onPress={handleCreateReward} style={{ flex: 1.3 }} />
+              <PrimaryButton
+                title={editingReward ? 'Salvar Alterações' : 'Salvar Prêmio'}
+                color={COLORS.parentPrimary}
+                loading={saving}
+                onPress={handleSaveReward}
+                style={{ flex: 1.3 }}
+              />
             </View>
           </View>
         </View>
@@ -885,6 +947,16 @@ const styles = StyleSheet.create({
   codeLabel: { fontSize: 11, fontWeight: '700', color: COLORS.textSecondary },
   codeBig: { fontSize: 20, fontWeight: '900', color: COLORS.parentPrimaryDark, letterSpacing: 1.5 },
   linkText: { fontSize: 13, fontWeight: '700', color: COLORS.parentPrimary },
+  dangerLink: { fontSize: 13, fontWeight: '700', color: COLORS.danger },
+  rewardActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 18,
+    marginTop: 12,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+  },
   moneyBig: { fontSize: 16, fontWeight: '900', color: COLORS.success, marginTop: 2 },
   btnRow: { flexDirection: 'row', gap: 10 },
   modalHeader: {
