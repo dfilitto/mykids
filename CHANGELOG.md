@@ -7,6 +7,9 @@ O formato segue a convenção [Keep a Changelog](https://keepachangelog.com/pt-B
 ## [Unreleased]
 
 ### Added
+- **Redesign Visual Comercial + Cofrinho estilo Porquinho do Inter + Foto/Avatar editável pela Criança**:
+  - Novos endpoints `PATCH /api/v1/children/{id}/profile` e permissão própria em `POST /api/v1/children/{id}/avatar-photo` permitindo à criança/adolescente trocar seu avatar (Fantasia/Pessoas) ou foto de perfil tocando no próprio avatar.
+  - Instalado `expo-linear-gradient` e aplicado redesign comercial em todo o app: barra de abas lúdica com cápsulas coloridas por tema e ícone vetorial de cofrinho (`FontAwesome5`), cabeçalhos em gradiente, progresso diário de missões, calendário semanal com indicadores coloridos, **Cofrinho estilo Porquinho do Inter** (saldo em R\$ + Coins, ações circulares `Guardar`/`Resgatar`/`Novo Objetivo` e depósito rápido em 1 toque `+10 / +25 / +50`), Carteira estilo cartão digital jovem, Prêmios em trilha vertical conectada e Home do Responsável com cards KPI elevados.
 - **Portal Beta (`/`), App Web 24h (`/app`) e Configuração EAS APK**:
   - Landing page oficial de Beta Teste em `backend/index.html` com status ao vivo da API, guia rápido de uso, links do projeto e detecção automática do arquivo `downloads/mykids-beta.apk`.
   - Exportação do aplicativo React Native + Expo para Web hospedado em `https://mykids.dfilitto.com.br/app/` (`mobile/app.config.js` + script `npm run build:web-hostinger`).

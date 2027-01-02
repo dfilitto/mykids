@@ -7,6 +7,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect } from '@react-navigation/native';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
@@ -44,7 +45,13 @@ export function ChildRewardsScreen() {
   );
 
   const profile = dash?.child || child;
-  const lp = profile?.level_progress || { level: 1, xp_total: 0, next_level_xp: 100, xp_needed_for_next: 100, progress_percent: 0 };
+  const lp = profile?.level_progress || {
+    level: 1,
+    xp_total: 0,
+    next_level_xp: 100,
+    xp_needed_for_next: 100,
+    progress_percent: 0,
+  };
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
@@ -52,14 +59,22 @@ export function ChildRewardsScreen() {
         contentContainerStyle={styles.scroll}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadData} />}
       >
-        <Text style={styles.title}>Níveis & Prêmios 🏆</Text>
-
-        <View style={styles.levelHero}>
-          <Text style={styles.levelBig}>⭐ Nível {lp.level}</Text>
+        <LinearGradient
+          colors={['#0369A1', '#0284C7', '#4F46E5']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.levelHero}
+        >
+          <View style={styles.heroDecor} />
+          <View style={styles.trophyCircle}>
+            <Text style={{ fontSize: 38 }}>🏆</Text>
+          </View>
+          <Text style={styles.levelEyebrow}>JORNADA DE CONQUISTAS</Text>
+          <Text style={styles.levelBig}>Nível {lp.level}</Text>
           <Text style={styles.levelSub}>
-            Faltam apenas {lp.xp_needed_for_next} XP para chegar ao Nível {lp.level + 1}!
+            Faltam apenas {lp.xp_needed_for_next} XP para alcançar o Nível {lp.level + 1}!
           </Text>
-          <View style={{ width: '100%', marginTop: 12 }}>
+          <View style={{ width: '100%', marginTop: 14 }}>
             <ProgressBar
               percent={lp.progress_percent}
               color="#FDE047"
@@ -68,67 +83,147 @@ export function ChildRewardsScreen() {
             />
           </View>
           <Text style={styles.xpFootnote}>
-            XP acumulado nunca diminui quando você resgata sua mesada!
+            ⚡ Seu XP acumulado nunca diminui quando você resgata sua mesada!
           </Text>
-        </View>
+        </LinearGradient>
 
-        <Text style={styles.sectionTitle}>Trilha de Prêmios da Família</Text>
-        {rewards.length === 0 ? (
-          <EmptyState
-            emoji="🎁"
-            title="Nenhum prêmio cadastrado ainda"
-            subtitle="Peça para o seu responsável cadastrar prêmios para cada nível que você alcançar!"
-          />
-        ) : (
-          rewards.map((rw) => {
-            const statusBadge = rw.unlocked
-              ? rw.delivery_status === 'delivered'
-                ? { label: 'Recebido ✅', tone: 'success' }
-                : { label: 'Desbloqueado! 🎉', tone: 'warning' }
-              : { label: `Nível ${rw.level_required} 🔒`, tone: 'purple' };
+        <View style={styles.body}>
+          <Text style={styles.sectionTitle}>Trilha de Prêmios</Text>
+          {rewards.length === 0 ? (
+            <EmptyState
+              emoji="🎁"
+              title="Nenhum prêmio cadastrado ainda"
+              subtitle="Peça para o seu responsável cadastrar prêmios para cada nível que você alcançar!"
+            />
+          ) : (
+            rewards.map((rw, idx) => {
+              const isLast = idx === rewards.length - 1;
+              const statusBadge = rw.unlocked
+                ? rw.delivery_status === 'delivered'
+                  ? { label: 'Recebido ✅', tone: 'success' }
+                  : { label: 'Desbloqueado! 🎉', tone: 'warning' }
+                : { label: `Nível ${rw.level_required} 🔒`, tone: 'info' };
 
-            return (
-              <Card
-                key={rw.id}
-                style={[
-                  { borderColor: rw.unlocked ? COLORS.success : '#DDD6FE' },
-                  !rw.unlocked && { opacity: 0.88 },
-                ]}
-              >
-                <View style={styles.rowBetween}>
-                  <View style={styles.rowCenter}>
-                    <Text style={{ fontSize: 32 }}>{getRewardEmoji(rw.icon_key)}</Text>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.rwTitle}>{rw.title}</Text>
-                      {rw.description ? <Text style={styles.rwDesc}>{rw.description}</Text> : null}
+              return (
+                <View key={rw.id} style={styles.timelineRow}>
+                  <View style={styles.timelineCol}>
+                    <View
+                      style={[
+                        styles.levelNode,
+                        rw.unlocked && { backgroundColor: COLORS.success, borderColor: '#A7F3D0' },
+                      ]}
+                    >
+                      <Text style={styles.levelNodeText}>
+                        {rw.unlocked ? '✓' : rw.level_required}
+                      </Text>
                     </View>
+                    {!isLast ? (
+                      <View
+                        style={[
+                          styles.timelineLine,
+                          rw.unlocked && { backgroundColor: COLORS.success },
+                        ]}
+                      />
+                    ) : null}
                   </View>
-                  <StatusBadge label={statusBadge.label} tone={statusBadge.tone} />
+
+                  <Card
+                    style={[
+                      styles.rewardCard,
+                      rw.unlocked && { borderColor: COLORS.success, borderWidth: 1.5 },
+                    ]}
+                  >
+                    <View style={styles.rowBetween}>
+                      <View style={styles.rowCenter}>
+                        <View style={[styles.iconTile, rw.unlocked && { backgroundColor: COLORS.successSoft }]}>
+                          <Text style={{ fontSize: 28 }}>{getRewardEmoji(rw.icon_key)}</Text>
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.rwTitle}>{rw.title}</Text>
+                          {rw.description ? <Text style={styles.rwDesc}>{rw.description}</Text> : null}
+                        </View>
+                      </View>
+                    </View>
+                    <View style={{ marginTop: 10 }}>
+                      <StatusBadge label={statusBadge.label} tone={statusBadge.tone} />
+                    </View>
+                  </Card>
                 </View>
-              </Card>
-            );
-          })
-        )}
+              );
+            })
+          )}
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.childBg },
-  scroll: { padding: 18, paddingBottom: 32 },
-  title: { fontSize: 23, fontWeight: '900', color: COLORS.childPrimaryDark, marginBottom: 14 },
+  safe: { flex: 1, backgroundColor: '#F0F9FF' },
+  scroll: { paddingBottom: 34 },
   levelHero: {
-    backgroundColor: '#0284C7',
-    borderRadius: 22,
-    padding: 20,
+    paddingHorizontal: 22,
+    paddingTop: 22,
+    paddingBottom: 28,
+    borderBottomLeftRadius: 30,
+    borderBottomRightRadius: 30,
     alignItems: 'center',
-    marginBottom: 18,
+    overflow: 'hidden',
+    position: 'relative',
   },
-  levelBig: { fontSize: 30, fontWeight: '900', color: '#FFFFFF' },
+  heroDecor: {
+    position: 'absolute',
+    width: 210,
+    height: 210,
+    borderRadius: 105,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    top: -60,
+    left: -50,
+  },
+  trophyCircle: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  levelEyebrow: { color: '#BAE6FD', fontSize: 11, fontWeight: '900', letterSpacing: 1 },
+  levelBig: { fontSize: 32, fontWeight: '900', color: '#FFFFFF', marginTop: 2 },
   levelSub: { fontSize: 13, fontWeight: '700', color: '#E0F2FE', marginTop: 4, textAlign: 'center' },
   xpFootnote: { fontSize: 11, color: '#BAE6FD', marginTop: 10, textAlign: 'center' },
-  sectionTitle: { fontSize: 17, fontWeight: '900', color: COLORS.childPrimaryDark, marginBottom: 10 },
+  body: { padding: 18 },
+  sectionTitle: { fontSize: 18, fontWeight: '900', color: '#0C4A6E', marginBottom: 14 },
+  timelineRow: { flexDirection: 'row', gap: 12 },
+  timelineCol: { alignItems: 'center', width: 34 },
+  levelNode: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#0284C7',
+    borderWidth: 3,
+    borderColor: '#BAE6FD',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  levelNodeText: { color: '#FFFFFF', fontWeight: '900', fontSize: 13 },
+  timelineLine: {
+    width: 3,
+    flex: 1,
+    backgroundColor: '#CBD5E1',
+    marginVertical: 4,
+    borderRadius: 2,
+  },
+  rewardCard: { flex: 1, marginBottom: 14 },
+  iconTile: {
+    width: 50,
+    height: 50,
+    borderRadius: 16,
+    backgroundColor: '#E0F2FE',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
   rowCenter: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 },
   rwTitle: { fontSize: 16, fontWeight: '800', color: COLORS.text },

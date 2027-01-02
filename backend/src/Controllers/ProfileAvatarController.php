@@ -136,11 +136,83 @@ final class ProfileAvatarController
         self::streamAvatarOr404(is_string($path) ? $path : null);
     }
 
+    public static function updateChildProfile(Request $request): void
+    {
+        $childId = (int) $request->param('childId', 0);
+        $auth = $request->auth;
+        $familyId = (int) $auth['family_id'];
+
+        if ($auth['actor_type'] === 'child' && (int) $auth['child_id'] !== $childId) {
+            Response::error('FORBIDDEN', 'Voce so pode alterar o seu proprio perfil.', 403);
+        }
+
+        $pdo = Database::connection();
+        $stmt = $pdo->prepare('SELECT * FROM children WHERE id = :id AND family_id = :fid LIMIT 1');
+        $stmt->execute([':id' => $childId, ':fid' => $familyId]);
+        $existing = $stmt->fetch();
+
+        if (!$existing) {
+            Response::error('NOT_FOUND', 'Crianca nao encontrada nesta familia.', 404);
+        }
+
+        $fields = [];
+        $params = [':id' => $childId, ':fid' => $familyId];
+        $oldPhotoToDelete = null;
+
+        if (array_key_exists('nickname', $request->body)) {
+            $nick = $request->input('nickname') !== null ? Validator::cleanString($request->input('nickname'), 60) : null;
+            $fields[] = 'nickname = :nickname';
+            $params[':nickname'] = ($nick !== null && $nick !== '') ? $nick : null;
+        }
+
+        if (array_key_exists('avatar_key', $request->body)) {
+            $avatarKey = Validator::cleanString($request->input('avatar_key'), 40);
+            if ($avatarKey !== '') {
+                $fields[] = 'avatar_key = :avatar_key';
+                $params[':avatar_key'] = $avatarKey;
+            }
+        }
+
+        if (!empty($request->body['clear_photo'])) {
+            $fields[] = 'avatar_photo_path = NULL';
+            if (!empty($existing['avatar_photo_path'])) {
+                $oldPhotoToDelete = (string) $existing['avatar_photo_path'];
+            }
+        }
+
+        if ($fields !== []) {
+            $pdo->prepare('UPDATE children SET ' . implode(', ', $fields) . ' WHERE id = :id AND family_id = :fid')
+                ->execute($params);
+            $actorType = (string) $auth['actor_type'];
+            $actorId = $actorType === 'guardian' ? (int) $auth['guardian_id'] : (int) $auth['child_id'];
+            AuditLogger::log($pdo, $familyId, $actorType, $actorId, 'child_profile_updated', 'child', $childId);
+        }
+
+        if ($oldPhotoToDelete !== null) {
+            PhotoStorageService::deletePhoto($oldPhotoToDelete);
+        }
+
+        $stmt->execute([':id' => $childId, ':fid' => $familyId]);
+        $updated = $stmt->fetch();
+        $stmtFam = $pdo->prepare('SELECT coins_per_brl FROM families WHERE id = :id LIMIT 1');
+        $stmtFam->execute([':id' => $familyId]);
+        $coinsPerBrl = (int) ($stmtFam->fetchColumn() ?: 10);
+
+        Response::json(AuthController::formatChildProfile($updated, $coinsPerBrl), 200, 'Perfil atualizado!');
+    }
+
     public static function uploadChildPhoto(Request $request): void
     {
         $childId = (int) $request->param('childId', 0);
-        $familyId = (int) $request->auth['family_id'];
-        $guardianId = (int) $request->auth['guardian_id'];
+        $auth = $request->auth;
+        $familyId = (int) $auth['family_id'];
+
+        if ($auth['actor_type'] === 'child' && (int) $auth['child_id'] !== $childId) {
+            Response::error('FORBIDDEN', 'Voce so pode alterar a sua propria foto.', 403);
+        }
+
+        $actorType = (string) $auth['actor_type'];
+        $actorId = $actorType === 'guardian' ? (int) $auth['guardian_id'] : (int) $auth['child_id'];
 
         $hasFile = isset($_FILES['photo']) && is_array($_FILES['photo']);
         $photoBase64 = is_string($request->input('photo_base64')) ? trim((string) $request->input('photo_base64')) : '';
@@ -173,7 +245,7 @@ final class ProfileAvatarController
             PhotoStorageService::deletePhoto((string) $child['avatar_photo_path']);
         }
 
-        AuditLogger::log($pdo, $familyId, 'guardian', $guardianId, 'child_avatar_photo_updated', 'child', $childId);
+        AuditLogger::log($pdo, $familyId, $actorType, $actorId, 'child_avatar_photo_updated', 'child', $childId);
 
         Response::json([
             'child_id' => $childId,

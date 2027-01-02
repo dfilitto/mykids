@@ -1,7 +1,9 @@
 import React, { useCallback, useState } from 'react';
 import {
   Image,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -10,11 +12,12 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect } from '@react-navigation/native';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
-import { confirmDialog, showAlert } from '../../services/feedback';
 import { pickTaskPhoto } from '../../services/photoHelper';
+import { confirmDialog, showAlert } from '../../services/feedback';
 import {
   AvatarCircle,
   Card,
@@ -24,6 +27,7 @@ import {
   ProgressBar,
   StatusBadge,
 } from '../../components/Ui';
+import { AvatarSelector } from '../../components/AvatarSelector';
 import { ProtectedTaskPhoto } from '../../components/ProtectedTaskPhoto';
 import { PinModal } from '../../components/PinModal';
 import {
@@ -48,6 +52,14 @@ export function ChildMissionsScreen() {
 
   // Modal de detalhes (foto ou imagem padrao + feedback)
   const [detailTask, setDetailTask] = useState(null);
+
+  // Modal de personalizacao de Avatar / Foto da propria crianca
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [editNickname, setEditNickname] = useState('');
+  const [editAvatarKey, setEditAvatarKey] = useState('fantasy_warrior');
+  const [editPhotoFile, setEditPhotoFile] = useState(null);
+  const [editClearPhoto, setEditClearPhoto] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
 
   // Modal PIN para sair do modo compartilhado
   const [pinModalOpen, setPinModalOpen] = useState(false);
@@ -80,6 +92,37 @@ export function ChildMissionsScreen() {
       loadData();
     }, [loadData])
   );
+
+  const openProfileEditor = () => {
+    const p = dashboard?.child || child;
+    setEditNickname(p?.nickname || p?.name || '');
+    setEditAvatarKey(p?.avatar_key || 'fantasy_warrior');
+    setEditPhotoFile(null);
+    setEditClearPhoto(false);
+    setProfileOpen(true);
+  };
+
+  const handleSaveMyProfile = async () => {
+    if (!child?.id) return;
+    setSavingProfile(true);
+    try {
+      await api.updateChildProfile(child.id, {
+        nickname: editNickname.trim() || null,
+        avatar_key: editAvatarKey,
+        clear_photo: editClearPhoto,
+      });
+      if (editPhotoFile?.uri) {
+        await api.uploadChildAvatarPhoto(child.id, editPhotoFile);
+      }
+      setProfileOpen(false);
+      await Promise.all([loadData(), refreshSession()]);
+      showAlert('Visual atualizado! ✨', 'Seu avatar/foto foi salvo com sucesso!');
+    } catch (e) {
+      showAlert('Ops', e.message || 'Não foi possível salvar seu perfil.');
+    } finally {
+      setSavingProfile(false);
+    }
+  };
 
   const handlePickPhoto = async (source) => {
     try {
@@ -137,17 +180,31 @@ export function ChildMissionsScreen() {
   const profile = dashboard?.child || child;
   const days = schedule?.days || [];
   const activeDay = days.find((d) => d.date === selectedDate) || days.find((d) => d.is_today) || null;
+  const todayObj = days.find((d) => d.is_today);
+  const todayTotal = todayObj?.tasks?.length || 0;
+  const todayDone = (todayObj?.tasks || []).filter(
+    (t) => t.status === 'approved' || t.status === 'in_review'
+  ).length;
+  const todayPct = todayTotal > 0 ? Math.round((todayDone / todayTotal) * 100) : 0;
 
-  const taskBadge = (status) => {
+  const taskAccent = (status) => {
     const map = {
-      today_pending: { label: 'Fazer Hoje', tone: 'purple' },
-      in_review: { label: 'Em análise ⏳', tone: 'warning' },
-      approved: { label: 'Aprovada ✅', tone: 'success' },
-      rejected: { label: 'Não aceita ❌', tone: 'danger' },
-      missed: { label: 'Encerrada 🔒', tone: 'neutral' },
-      upcoming: { label: 'Em breve 🔒', tone: 'info' },
+      today_pending: { label: 'Fazer Hoje', tone: 'purple', bar: '#7C3AED', tileBg: '#F3E8FF' },
+      in_review: { label: 'Em análise ⏳', tone: 'warning', bar: '#F59E0B', tileBg: '#FEF3C7' },
+      approved: { label: 'Aprovada ✅', tone: 'success', bar: '#10B981', tileBg: '#D1FAE5' },
+      rejected: { label: 'Refazer ❌', tone: 'danger', bar: '#EF4444', tileBg: '#FEE2E2' },
+      missed: { label: 'Encerrada 🔒', tone: 'neutral', bar: '#94A3B8', tileBg: '#F1F5F9' },
+      upcoming: { label: 'Em breve 🔒', tone: 'info', bar: '#3B82F6', tileBg: '#DBEAFE' },
     };
-    return map[status] || { label: status, tone: 'neutral' };
+    return map[status] || { label: status, tone: 'neutral', bar: '#94A3B8', tileBg: '#F1F5F9' };
+  };
+
+  const dayDotColor = (day) => {
+    if (!day.tasks?.length) return '#CBD5E1';
+    if (day.tasks.every((t) => t.status === 'approved')) return '#10B981';
+    if (day.tasks.some((t) => t.status === 'in_review' || t.status === 'approved')) return '#F59E0B';
+    if (day.is_today) return '#7C3AED';
+    return '#94A3B8';
   };
 
   return (
@@ -156,25 +213,37 @@ export function ChildMissionsScreen() {
         contentContainerStyle={styles.scroll}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadData} />}
       >
-        {/* Cabecalho Gamificado */}
-        <View style={styles.heroCard}>
+        {/* Cabecalho Hero com Gradiente */}
+        <LinearGradient
+          colors={['#5B21B6', '#7C3AED', '#4F46E5']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.heroGradient}
+        >
+          <View style={styles.decorCircleOne} />
+          <View style={styles.decorCircleTwo} />
+
           <View style={styles.heroTop}>
-            <AvatarCircle
-              avatarKey={profile?.avatar_key}
-              photoUrl={profile?.avatar_photo_url}
-              size={68}
-            />
+            <TouchableOpacity activeOpacity={0.85} onPress={openProfileEditor}>
+              <AvatarCircle
+                avatarKey={profile?.avatar_key}
+                photoUrl={profile?.avatar_photo_url}
+                size={74}
+                editable
+                ringColor="#FDE047"
+              />
+            </TouchableOpacity>
+
             <View style={{ flex: 1 }}>
-              <Text style={styles.heroName}>Oi, {profile?.nickname || profile?.name}! 👋</Text>
-              <View style={styles.heroBadges}>
-                <View style={styles.levelPill}>
-                  <Text style={styles.levelPillText}>⭐ Nível {profile?.current_level || 1}</Text>
-                </View>
-                <View style={styles.streakPill}>
-                  <Text style={styles.streakPillText}>🔥 {profile?.current_streak || 0} dias</Text>
-                </View>
-              </View>
+              <Text style={styles.heroHi}>Olá, campeão(ã)!</Text>
+              <Text style={styles.heroName} numberOfLines={1}>
+                {profile?.nickname || profile?.name}
+              </Text>
+              <TouchableOpacity onPress={openProfileEditor}>
+                <Text style={styles.editProfileHint}>Trocar foto / avatar ✏️</Text>
+              </TouchableOpacity>
             </View>
+
             {isSharedChild ? (
               <TouchableOpacity
                 onPress={() => {
@@ -202,12 +271,28 @@ export function ChildMissionsScreen() {
             )}
           </View>
 
+          {/* Pills de stats */}
+          <View style={styles.statRow}>
+            <View style={styles.statPill}>
+              <Text style={styles.statPillText}>⭐ Nível {profile?.current_level || 1}</Text>
+            </View>
+            <View style={[styles.statPill, { backgroundColor: 'rgba(249,115,22,0.92)' }]}>
+              <Text style={styles.statPillText}>🔥 {profile?.current_streak || 0} dias</Text>
+            </View>
+            <View style={[styles.statPill, { backgroundColor: 'rgba(245,158,11,0.95)' }]}>
+              <Text style={styles.statPillText}>🪙 {profile?.coins_balance || 0}</Text>
+            </View>
+          </View>
+
+          {/* Barra XP */}
           <View style={styles.xpBox}>
             <View style={styles.rowBetween}>
               <Text style={styles.xpText}>
-                XP {profile?.level_progress?.xp_total || 0} / {profile?.level_progress?.next_level_xp || 100}
+                ⚡ {profile?.level_progress?.xp_total || 0} / {profile?.level_progress?.next_level_xp || 100} XP
               </Text>
-              <Text style={styles.coinHero}>🪙 {profile?.coins_balance || 0} coins</Text>
+              <Text style={styles.xpNextText}>
+                Faltam {profile?.level_progress?.xp_needed_for_next || 0} XP p/ Nível {(profile?.current_level || 1) + 1}
+              </Text>
             </View>
             <ProgressBar
               percent={profile?.level_progress?.progress_percent || 0}
@@ -216,140 +301,240 @@ export function ChildMissionsScreen() {
               height={10}
             />
           </View>
-        </View>
+        </LinearGradient>
 
-        {/* Seletor da Semana */}
-        <Text style={styles.sectionTitle}>Sua Semana</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.weekRow}>
-          {days.map((d) => {
-            const wd = WEEKDAYS.find((w) => w.iso === d.weekday_iso);
-            const isSelected = activeDay?.date === d.date;
-            return (
-              <TouchableOpacity
-                key={d.date}
-                onPress={() => setSelectedDate(d.date)}
-                style={[
-                  styles.dayChip,
-                  d.is_today && styles.dayChipToday,
-                  isSelected && styles.dayChipSelected,
-                ]}
-              >
-                <Text style={[styles.dayShort, isSelected && styles.dayTextSelected]}>
-                  {wd?.short}
+        <View style={styles.body}>
+          {/* Card Progresso de Hoje sobreposto */}
+          <Card style={styles.todayProgressCard}>
+            <View style={styles.rowBetween}>
+              <View>
+                <Text style={styles.progressTitle}>
+                  {todayTotal > 0 && todayDone === todayTotal
+                    ? '🎉 Missões de hoje enviadas!'
+                    : '🎯 Missões de Hoje'}
                 </Text>
-                <Text style={[styles.dayNum, isSelected && styles.dayTextSelected]}>
-                  {formatDayShort(d.date)}
+                <Text style={styles.progressSub}>
+                  {todayDone} de {todayTotal} concluídas ou em análise
                 </Text>
-                {d.is_today ? (
-                  <Text style={[styles.todayTag, isSelected && { color: '#FEF08A' }]}>HOJE</Text>
-                ) : d.is_past ? (
-                  <Text style={[styles.lockMini, isSelected && { color: '#E9D5FF' }]}>Passado</Text>
-                ) : (
-                  <Text style={[styles.lockMini, isSelected && { color: '#E9D5FF' }]}>Futuro</Text>
-                )}
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
+              </View>
+              <View style={styles.pctBadge}>
+                <Text style={styles.pctText}>{todayPct}%</Text>
+              </View>
+            </View>
+            <View style={{ marginTop: 10 }}>
+              <ProgressBar
+                percent={todayPct}
+                color={todayPct === 100 ? COLORS.success : COLORS.childPrimary}
+                height={10}
+              />
+            </View>
+          </Card>
 
-        {/* Aviso claro quando visualizando dia passado ou futuro */}
-        {activeDay && !activeDay.is_today ? (
-          <View style={styles.lockBanner}>
-            <Text style={styles.lockBannerText}>
-              {activeDay.is_past
-                ? '🔒 Tarefas de dias anteriores ficam apenas para consulta e não podem ser feitas depois.'
-                : '🗓️ Estas são suas próximas missões! Você só poderá realizá-las no dia certo.'}
-            </Text>
-          </View>
-        ) : null}
+          {/* Seletor da Semana */}
+          <Text style={styles.sectionTitle}>Calendário da Semana</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.weekRow}>
+            {days.map((d) => {
+              const wd = WEEKDAYS.find((w) => w.iso === d.weekday_iso);
+              const isSelected = activeDay?.date === d.date;
+              return (
+                <TouchableOpacity
+                  key={d.date}
+                  activeOpacity={0.85}
+                  onPress={() => setSelectedDate(d.date)}
+                  style={[
+                    styles.dayChip,
+                    d.is_today && styles.dayChipToday,
+                    isSelected && styles.dayChipSelected,
+                  ]}
+                >
+                  <Text style={[styles.dayShort, isSelected && styles.dayTextSelected]}>
+                    {wd?.short}
+                  </Text>
+                  <Text style={[styles.dayNum, isSelected && styles.dayTextSelected]}>
+                    {formatDayShort(d.date)}
+                  </Text>
+                  <View
+                    style={[
+                      styles.dayDot,
+                      { backgroundColor: isSelected ? '#FDE047' : dayDotColor(d) },
+                    ]}
+                  />
+                  <Text
+                    style={[
+                      styles.dayStateMini,
+                      d.is_today && { color: isSelected ? '#FEF08A' : COLORS.childPrimary },
+                      !d.is_today && isSelected && { color: '#E9D5FF' },
+                    ]}
+                  >
+                    {d.is_today ? 'HOJE' : d.is_past ? 'Passou' : 'Breve'}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
 
-        <Text style={styles.sectionTitle}>
-          {activeDay?.is_today ? 'Missões de Hoje 🎯' : `Missões de ${formatDayShort(activeDay?.date)}`}
-        </Text>
+          {activeDay && !activeDay.is_today ? (
+            <View style={styles.lockBanner}>
+              <Text style={styles.lockBannerText}>
+                {activeDay.is_past
+                  ? '🔒 Atividades de dias anteriores ficam bloqueadas (apenas visualização).'
+                  : '🗓️ Missões futuras desbloqueiam automaticamente quando o dia chegar!'}
+              </Text>
+            </View>
+          ) : null}
 
-        {!activeDay || activeDay.tasks.length === 0 ? (
-          <EmptyState
-            emoji="🌈"
-            title="Nenhuma missão para este dia!"
-            subtitle="Aproveite para descansar ou conferir seu cofrinho de metas."
-          />
-        ) : (
-          activeDay.tasks.map((task) => {
-            const badge = taskBadge(task.status);
-            const hasExecution = Boolean(task.execution);
-            return (
-              <Card
-                key={`${activeDay.date}-${task.task_template_id}`}
-                style={[
-                  styles.missionCard,
-                  !activeDay.is_today && styles.missionCardMuted,
-                ]}
-              >
-                <View style={styles.rowStart}>
-                  <Text style={{ fontSize: 30 }}>{getTaskEmoji(task.category_icon)}</Text>
-                  <View style={{ flex: 1 }}>
-                    <View style={styles.rowBetween}>
-                      <Text style={styles.missionTitle}>{task.title}</Text>
-                      <StatusBadge label={badge.label} tone={badge.tone} />
+          <Text style={styles.sectionTitle}>
+            {activeDay?.is_today ? 'Suas Missões de Hoje' : `Agenda de ${formatDayShort(activeDay?.date)}`}
+          </Text>
+
+          {!activeDay || activeDay.tasks.length === 0 ? (
+            <EmptyState
+              emoji="🌈"
+              title="Nenhuma missão para este dia!"
+              subtitle="Aproveite para visitar seu Cofrinho ou conferir seus Prêmios!"
+            />
+          ) : (
+            activeDay.tasks.map((task) => {
+              const styleMeta = taskAccent(task.status);
+              const hasExecution = Boolean(task.execution);
+              return (
+                <View
+                  key={`${activeDay.date}-${task.task_template_id}`}
+                  style={[
+                    styles.missionCard,
+                    !activeDay.is_today && { opacity: 0.85 },
+                  ]}
+                >
+                  <View style={[styles.missionAccentBar, { backgroundColor: styleMeta.bar }]} />
+                  <View style={styles.missionBody}>
+                    <View style={styles.rowStart}>
+                      <View style={[styles.iconTile, { backgroundColor: styleMeta.tileBg }]}>
+                        <Text style={{ fontSize: 28 }}>{getTaskEmoji(task.category_icon)}</Text>
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <View style={styles.rowBetween}>
+                          <Text style={styles.missionTitle}>{task.title}</Text>
+                          <StatusBadge label={styleMeta.label} tone={styleMeta.tone} />
+                        </View>
+                        {task.description ? (
+                          <Text style={styles.missionDesc}>{task.description}</Text>
+                        ) : null}
+                        <View style={styles.rewardChips}>
+                          <View style={styles.coinChip}>
+                            <Text style={styles.coinChipText}>🪙 +{task.coins_reward}</Text>
+                          </View>
+                          <View style={styles.xpChip}>
+                            <Text style={styles.xpChipText}>⚡ +{task.xp_reward} XP</Text>
+                          </View>
+                        </View>
+                      </View>
                     </View>
-                    {task.description ? (
-                      <Text style={styles.missionDesc}>{task.description}</Text>
+
+                    {task.status === 'approved' && task.execution ? (
+                      <View style={styles.resultBannerSuccess}>
+                        <Text style={styles.resultBannerTextSuccess}>
+                          🎉 Parabéns! Ganhou +{task.execution.coins_awarded} coins e +{task.execution.xp_awarded} XP!
+                        </Text>
+                      </View>
                     ) : null}
-                    <Text style={styles.rewardLine}>
-                      🪙 +{task.coins_reward} coins  •  ⚡ +{task.xp_reward} XP
-                    </Text>
+
+                    {task.status === 'rejected' && task.execution ? (
+                      <View style={styles.resultBannerDanger}>
+                        <Text style={styles.resultBannerTextDanger}>
+                          💬 {task.execution.review_note || 'Tarefa não aceita pelo responsável.'}
+                        </Text>
+                      </View>
+                    ) : null}
+
+                    {(task.can_interact || hasExecution) ? (
+                      <View style={styles.missionActions}>
+                        {task.can_interact ? (
+                          <PrimaryButton
+                            title={
+                              task.status === 'rejected'
+                                ? 'Refazer Missão 📸'
+                                : 'Concluir Missão 📸'
+                            }
+                            color={COLORS.childPrimary}
+                            onPress={() => {
+                              setSubmitTask(task);
+                              setPickedPhoto(null);
+                              setChildNote('');
+                            }}
+                            style={{ flex: 1 }}
+                          />
+                        ) : null}
+
+                        {hasExecution ? (
+                          <PrimaryButton
+                            title="Ver Detalhes"
+                            outline
+                            color={COLORS.childPrimary}
+                            onPress={() => setDetailTask(task)}
+                            style={{ flex: task.can_interact ? 0.72 : 1 }}
+                          />
+                        ) : null}
+                      </View>
+                    ) : null}
                   </View>
                 </View>
-
-                {task.status === 'approved' && task.execution ? (
-                  <View style={styles.resultBannerSuccess}>
-                    <Text style={styles.resultBannerTextSuccess}>
-                      🎉 Parabéns! Você ganhou +{task.execution.coins_awarded} coins e +{task.execution.xp_awarded} XP!
-                    </Text>
-                  </View>
-                ) : null}
-
-                {task.status === 'rejected' && task.execution ? (
-                  <View style={styles.resultBannerDanger}>
-                    <Text style={styles.resultBannerTextDanger}>
-                      💬 Recado: {task.execution.review_note || 'Tarefa não aceita pelo responsável.'}
-                    </Text>
-                  </View>
-                ) : null}
-
-                <View style={styles.missionActions}>
-                  {task.can_interact ? (
-                    <PrimaryButton
-                      title={
-                        task.status === 'rejected'
-                          ? 'Refazer e Enviar Foto 📸'
-                          : 'Concluir Missão 📸'
-                      }
-                      color={COLORS.childPrimary}
-                      onPress={() => {
-                        setSubmitTask(task);
-                        setPickedPhoto(null);
-                        setChildNote('');
-                      }}
-                      style={{ flex: 1 }}
-                    />
-                  ) : null}
-
-                  {hasExecution ? (
-                    <PrimaryButton
-                      title="Ver Detalhes"
-                      outline
-                      color={COLORS.childPrimary}
-                      onPress={() => setDetailTask(task)}
-                      style={{ flex: task.can_interact ? 0.7 : 1 }}
-                    />
-                  ) : null}
-                </View>
-              </Card>
-            );
-          })
-        )}
+              );
+            })
+          )}
+        </View>
       </ScrollView>
+
+      {/* Modal Personalizar Avatar / Foto da Crianca */}
+      <Modal
+        visible={profileOpen}
+        animationType="slide"
+        onRequestClose={() => setProfileOpen(false)}
+      >
+        <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
+          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Meu Visual ✨</Text>
+              <TouchableOpacity onPress={() => setProfileOpen(false)}>
+                <Text style={styles.cancelLink}>Cancelar</Text>
+              </TouchableOpacity>
+            </View>
+            <ScrollView contentContainerStyle={styles.modalScroll} keyboardShouldPersistTaps="handled">
+              <AvatarSelector
+                selectedKey={editAvatarKey}
+                onSelectKey={setEditAvatarKey}
+                photoUrl={!editClearPhoto ? profile?.avatar_photo_url : null}
+                pickedPhoto={editPhotoFile}
+                onPickPhoto={(file) => {
+                  setEditPhotoFile(file);
+                  setEditClearPhoto(false);
+                }}
+                onClearPhoto={() => {
+                  setEditPhotoFile(null);
+                  setEditClearPhoto(true);
+                }}
+                defaultCategory="fantasy"
+                accentColor={COLORS.childPrimary}
+              />
+
+              <InputField
+                label="Como você quer ser chamado(a)?"
+                value={editNickname}
+                onChangeText={setEditNickname}
+                placeholder="Seu apelido divertido"
+                style={{ marginTop: 12 }}
+              />
+
+              <PrimaryButton
+                title="Salvar Meu Novo Visual 🚀"
+                color={COLORS.childPrimary}
+                loading={savingProfile}
+                onPress={handleSaveMyProfile}
+                style={{ marginTop: 8 }}
+              />
+            </ScrollView>
+          </KeyboardAvoidingView>
+        </SafeAreaView>
+      </Modal>
 
       {/* Modal Enviar Missao de Hoje */}
       <Modal
@@ -364,7 +549,7 @@ export function ChildMissionsScreen() {
               <Text style={styles.cancelLink}>Cancelar</Text>
             </TouchableOpacity>
           </View>
-          <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <ScrollView contentContainerStyle={styles.modalScroll} keyboardShouldPersistTaps="handled">
             <Card>
               <Text style={styles.missionTitle}>
                 {getTaskEmoji(submitTask?.category_icon)} {submitTask?.title}
@@ -372,9 +557,14 @@ export function ChildMissionsScreen() {
               {submitTask?.description ? (
                 <Text style={styles.missionDesc}>{submitTask.description}</Text>
               ) : null}
-              <Text style={[styles.rewardLine, { marginTop: 8 }]}>
-                Recompensa ao aprovar: 🪙 +{submitTask?.coins_reward} coins • ⚡ +{submitTask?.xp_reward} XP
-              </Text>
+              <View style={[styles.rewardChips, { marginTop: 10 }]}>
+                <View style={styles.coinChip}>
+                  <Text style={styles.coinChipText}>🪙 +{submitTask?.coins_reward} coins</Text>
+                </View>
+                <View style={styles.xpChip}>
+                  <Text style={styles.xpChipText}>⚡ +{submitTask?.xp_reward} XP</Text>
+                </View>
+              </View>
             </Card>
 
             <Card>
@@ -382,7 +572,7 @@ export function ChildMissionsScreen() {
                 1. Foto da missão {submitTask?.requires_photo ? '(obrigatória)' : '(opcional)'}
               </Text>
               <Text style={styles.missionDesc}>
-                A foto é enviada em baixa resolução e apagada automaticamente depois que o responsável validar.
+                Foto em baixa resolução, apagada automaticamente depois que o responsável aprovar!
               </Text>
 
               {pickedPhoto ? (
@@ -412,14 +602,14 @@ export function ChildMissionsScreen() {
 
             <Card>
               <InputField
-                label="2. Quer escrever algo sobre a tarefa? (opcional)"
+                label="2. Quer contar como foi? (opcional)"
                 value={childNote}
                 onChangeText={setChildNote}
-                placeholder="Ex.: Deixei tudo bem arrumadinho!"
+                placeholder="Ex.: Deixei tudo brilhando!"
                 multiline
               />
               <PrimaryButton
-                title="Marcar como Feita e Enviar 🚀"
+                title="Enviar para Aprovação 🚀"
                 color={COLORS.success}
                 loading={submitting}
                 onPress={handleSubmitMission}
@@ -429,7 +619,7 @@ export function ChildMissionsScreen() {
         </SafeAreaView>
       </Modal>
 
-      {/* Modal Detalhes da Missao (com Foto ou Imagem Padrao Embutida) */}
+      {/* Modal Detalhes da Missao */}
       <Modal
         visible={Boolean(detailTask)}
         transparent
@@ -441,7 +631,7 @@ export function ChildMissionsScreen() {
             <Text style={styles.modalTitle}>
               {getTaskEmoji(detailTask?.category_icon)} {detailTask?.title}
             </Text>
-            <View style={{ marginVertical: 10 }}>
+            <View style={{ marginVertical: 12 }}>
               <ProtectedTaskPhoto
                 executionId={detailTask?.execution?.id}
                 photoStatus={detailTask?.execution?.photo_status}
@@ -465,7 +655,7 @@ export function ChildMissionsScreen() {
               title="Fechar"
               color={COLORS.childPrimary}
               onPress={() => setDetailTask(null)}
-              style={{ marginTop: 12 }}
+              style={{ marginTop: 14 }}
             />
           </View>
         </View>
@@ -483,57 +673,95 @@ export function ChildMissionsScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.childBg },
-  scroll: { padding: 18, paddingBottom: 32 },
-  heroCard: {
-    backgroundColor: COLORS.childPrimary,
-    borderRadius: 22,
-    padding: 18,
-    marginBottom: 18,
+  safe: { flex: 1, backgroundColor: '#F5F3FF' },
+  scroll: { paddingBottom: 34 },
+  heroGradient: {
+    paddingHorizontal: 18,
+    paddingTop: 18,
+    paddingBottom: 42,
+    borderBottomLeftRadius: 30,
+    borderBottomRightRadius: 30,
+    overflow: 'hidden',
+    position: 'relative',
   },
-  heroTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  heroName: { fontSize: 19, fontWeight: '900', color: '#FFFFFF' },
-  heroBadges: { flexDirection: 'row', gap: 8, marginTop: 6 },
-  levelPill: {
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 999,
+  decorCircleOne: {
+    position: 'absolute',
+    width: 180,
+    height: 180,
+    borderRadius: 90,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    top: -50,
+    right: -40,
   },
-  levelPillText: { color: '#FFFFFF', fontWeight: '800', fontSize: 12 },
-  streakPill: {
-    backgroundColor: 'rgba(249,115,22,0.9)',
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 999,
+  decorCircleTwo: {
+    position: 'absolute',
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: 'rgba(56,189,248,0.14)',
+    bottom: -20,
+    left: -25,
   },
-  streakPillText: { color: '#FFFFFF', fontWeight: '800', fontSize: 12 },
+  heroTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  heroHi: { color: '#DDD6FE', fontSize: 12, fontWeight: '700' },
+  heroName: { fontSize: 22, fontWeight: '900', color: '#FFFFFF' },
+  editProfileHint: { color: '#FEF08A', fontSize: 12, fontWeight: '800', marginTop: 2 },
   exitChip: {
     backgroundColor: 'rgba(15,23,42,0.28)',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
   },
   exitChipText: { color: '#FFFFFF', fontWeight: '800', fontSize: 12 },
+  statRow: { flexDirection: 'row', gap: 8, marginTop: 16 },
+  statPill: {
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  statPillText: { color: '#FFFFFF', fontWeight: '800', fontSize: 12 },
   xpBox: { marginTop: 14, gap: 6 },
+  xpText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
+  xpNextText: { color: '#DDD6FE', fontSize: 11, fontWeight: '700' },
+  body: { paddingHorizontal: 18 },
+  todayProgressCard: {
+    marginTop: -24,
+    marginBottom: 18,
+    borderColor: '#E9D5FF',
+  },
+  progressTitle: { fontSize: 15, fontWeight: '900', color: COLORS.text },
+  progressSub: { fontSize: 12, color: COLORS.textSecondary, marginTop: 2 },
+  pctBadge: {
+    backgroundColor: '#F3E8FF',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  pctText: { color: COLORS.childPrimary, fontWeight: '900', fontSize: 14 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   rowStart: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  xpText: { color: '#E9D5FF', fontSize: 12, fontWeight: '700' },
-  coinHero: { color: '#FDE68A', fontSize: 15, fontWeight: '900' },
   sectionTitle: { fontSize: 17, fontWeight: '900', color: COLORS.childPrimaryDark, marginBottom: 10 },
-  weekRow: { gap: 8, paddingBottom: 14 },
+  weekRow: { gap: 8, paddingBottom: 16 },
   dayChip: {
     width: 68,
     paddingVertical: 10,
-    borderRadius: 16,
+    borderRadius: 18,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     borderWidth: 1.5,
-    borderColor: '#E9D5FF',
+    borderColor: '#EDE9FE',
+    shadowColor: '#4C1D95',
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
   },
   dayChipToday: {
     borderColor: COLORS.childPrimary,
-    backgroundColor: '#F3E8FF',
+    backgroundColor: '#FAF5FF',
   },
   dayChipSelected: {
     backgroundColor: COLORS.childPrimary,
@@ -542,8 +770,8 @@ const styles = StyleSheet.create({
   dayShort: { fontSize: 12, fontWeight: '800', color: COLORS.textSecondary },
   dayNum: { fontSize: 14, fontWeight: '900', color: COLORS.text, marginTop: 2 },
   dayTextSelected: { color: '#FFFFFF' },
-  todayTag: { fontSize: 9, fontWeight: '900', color: COLORS.childPrimary, marginTop: 3 },
-  lockMini: { fontSize: 9, fontWeight: '700', color: COLORS.textMuted, marginTop: 3 },
+  dayDot: { width: 7, height: 7, borderRadius: 4, marginTop: 5 },
+  dayStateMini: { fontSize: 9, fontWeight: '800', color: COLORS.textMuted, marginTop: 3 },
   lockBanner: {
     backgroundColor: '#EDE9FE',
     borderRadius: 14,
@@ -553,11 +781,46 @@ const styles = StyleSheet.create({
     borderColor: '#C4B5FD',
   },
   lockBannerText: { fontSize: 12, fontWeight: '700', color: COLORS.childPrimaryDark, lineHeight: 18 },
-  missionCard: { borderColor: '#DDD6FE' },
-  missionCardMuted: { opacity: 0.85 },
+  missionCard: {
+    flexDirection: 'row',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    marginBottom: 12,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: '#EDE9FE',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 3,
+  },
+  missionAccentBar: { width: 6 },
+  missionBody: { flex: 1, padding: 14 },
+  iconTile: {
+    width: 52,
+    height: 52,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   missionTitle: { fontSize: 16, fontWeight: '800', color: COLORS.text, flexShrink: 1 },
-  missionDesc: { fontSize: 13, color: COLORS.textSecondary, marginTop: 4, lineHeight: 18 },
-  rewardLine: { fontSize: 13, fontWeight: '800', color: COLORS.coinDark, marginTop: 6 },
+  missionDesc: { fontSize: 13, color: COLORS.textSecondary, marginTop: 3, lineHeight: 18 },
+  rewardChips: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  coinChip: {
+    backgroundColor: COLORS.coinSoft,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  coinChipText: { fontSize: 12, fontWeight: '800', color: COLORS.coinDark },
+  xpChip: {
+    backgroundColor: COLORS.xpSoft,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  xpChipText: { fontSize: 12, fontWeight: '800', color: '#0E7490' },
   resultBannerSuccess: {
     marginTop: 10,
     backgroundColor: COLORS.successSoft,
@@ -583,15 +846,16 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
   },
+  modalScroll: { padding: 18, paddingBottom: 36 },
   modalTitle: { fontSize: 18, fontWeight: '900', color: COLORS.text },
   cancelLink: { fontSize: 14, fontWeight: '700', color: COLORS.childPrimary },
-  previewImg: { width: '100%', height: 200, borderRadius: 14, marginTop: 12 },
+  previewImg: { width: '100%', height: 210, borderRadius: 14, marginTop: 12 },
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(15, 23, 42, 0.55)',
     justifyContent: 'center',
     padding: 20,
   },
-  detailCard: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: 20 },
+  detailCard: { backgroundColor: '#FFFFFF', borderRadius: 22, padding: 20 },
   detailLine: { fontSize: 13, color: COLORS.textSecondary, marginTop: 4, lineHeight: 18 },
 });

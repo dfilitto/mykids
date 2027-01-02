@@ -122,10 +122,12 @@ export const api = {
   updateGuardianProfile: (payload) => request('/auth/profile', { method: 'PATCH', body: payload }),
   async uploadGuardianAvatarPhoto(photo) {
     if (photo?.base64) {
-      return request('/auth/avatar-photo', {
+      const res = await request('/auth/avatar-photo', {
         method: 'POST',
         body: { photo_base64: photo.base64 },
       });
+      imageCache.clear();
+      return res;
     }
     const formData = new FormData();
     if (Platform.OS === 'web') {
@@ -154,14 +156,18 @@ export const api = {
   listChildren: () => request('/children'),
   createChild: (payload) => request('/children', { method: 'POST', body: payload }),
   updateChild: (childId, payload) => request(`/children/${childId}`, { method: 'PATCH', body: payload }),
+  updateChildProfile: (childId, payload) =>
+    request(`/children/${childId}/profile`, { method: 'PATCH', body: payload }),
   regenerateChildCode: (childId) =>
     request(`/children/${childId}/regenerate-code`, { method: 'POST' }),
   async uploadChildAvatarPhoto(childId, photo) {
     if (photo?.base64) {
-      return request(`/children/${childId}/avatar-photo`, {
+      const res = await request(`/children/${childId}/avatar-photo`, {
         method: 'POST',
         body: { photo_base64: photo.base64 },
       });
+      imageCache.clear();
+      return res;
     }
     const formData = new FormData();
     if (Platform.OS === 'web') {
