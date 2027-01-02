@@ -109,3 +109,12 @@ Registro cronológico de decisões, entregas e avanços do projeto.
   - **Missões**: hero em gradiente com avatar clicável (`📷`) para personalizar perfil, card de progresso do dia, calendário semanal com bolinhas de status e cards de missão com barra lateral colorida.
   - **Carteira, Prêmios, Boas-Vindas e Home do Responsável**: cartão digital MyKids Pay, trilha vertical conectada de níveis/prêmios e cabeçalhos em gradiente com cards KPI elevados.
 - Atualizada a versão Web 24h em `https://mykids.dfilitto.com.br/app/` e API na Hostinger.
+
+---
+
+## 2027-01-01 — Avatares Ilustrados estilo Crunchyroll / Netflix
+
+### Entregas Realizadas
+- Criado pacote com 15 avatares ilustrados em alta qualidade (`320×320`, leves ~20–36 KB) em `mobile/assets/avatars/` divididos em **Fantasia & Heróis** (Guerreiro, Heroína, Fada, Mago, Ninja, Princesa, Princesa Real, Elfo, Astronauta) e **Família & Pessoas** (Mãe, Pai, Menina, Menino, Vovó, Vovô).
+- Atualizados `AvatarCircle` (`Ui.js`) e `AvatarSelector` para exibir retratos ilustrados em tela cheia no cartão com grade 3 colunas no estilo perfil da Netflix/Crunchyroll.
+- Publicada atualização em `https://mykids.dfilitto.com.br/app/` e sincronizado no GitHub.

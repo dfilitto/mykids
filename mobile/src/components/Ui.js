@@ -124,9 +124,9 @@ export function AvatarCircle({
   avatarKey,
   photoUrl = null,
   localPhotoUri = null,
-  size = 60,
-  showAccent = true,
+  size = 64,
   editable = false,
+  roundedSquare = false,
   ringColor = null,
 }) {
   const meta = getAvatarMeta(avatarKey);
@@ -157,8 +157,9 @@ export function AvatarCircle({
     };
   }, [photoUrl, localPhotoUri]);
 
-  const badgeSize = Math.max(20, Math.round(size * 0.36));
+  const badgeSize = Math.max(22, Math.round(size * 0.36));
   const resolvedRing = ringColor || meta.ring || COLORS.parentPrimary;
+  const radius = roundedSquare ? Math.round(size * 0.24) : size / 2;
 
   return (
     <View style={{ width: size, height: size, position: 'relative' }}>
@@ -166,17 +167,24 @@ export function AvatarCircle({
         style={{
           width: size,
           height: size,
-          borderRadius: size / 2,
+          borderRadius: radius,
           backgroundColor: meta.bg,
           borderWidth: 3,
           borderColor: resolvedRing,
           alignItems: 'center',
           justifyContent: 'center',
           overflow: 'hidden',
+          shadowColor: '#0F172A',
+          shadowOpacity: 0.16,
+          shadowRadius: 8,
+          shadowOffset: { width: 0, height: 3 },
+          elevation: 4,
         }}
       >
         {loadedUri ? (
-          <Image source={{ uri: loadedUri }} style={{ width: size, height: size }} resizeMode="cover" />
+          <Image source={{ uri: loadedUri }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+        ) : meta.image ? (
+          <Image source={meta.image} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
         ) : (
           <Text style={{ fontSize: Math.round(size * 0.56) }}>{meta.emoji}</Text>
         )}
@@ -188,36 +196,18 @@ export function AvatarCircle({
             position: 'absolute',
             right: -3,
             bottom: -3,
-            width: badgeSize + 4,
-            height: badgeSize + 4,
-            borderRadius: (badgeSize + 4) / 2,
+            width: badgeSize + 2,
+            height: badgeSize + 2,
+            borderRadius: (badgeSize + 2) / 2,
             backgroundColor: '#FFFFFF',
             borderWidth: 2,
             borderColor: resolvedRing,
             alignItems: 'center',
             justifyContent: 'center',
-            elevation: 3,
+            elevation: 4,
           }}
         >
-          <Text style={{ fontSize: Math.round(badgeSize * 0.58) }}>📷</Text>
-        </View>
-      ) : !loadedUri && showAccent && meta.accent && size >= 50 ? (
-        <View
-          style={{
-            position: 'absolute',
-            right: -2,
-            bottom: -2,
-            width: badgeSize,
-            height: badgeSize,
-            borderRadius: badgeSize / 2,
-            backgroundColor: '#FFFFFF',
-            borderWidth: 1.5,
-            borderColor: resolvedRing,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Text style={{ fontSize: Math.round(badgeSize * 0.58) }}>{meta.accent}</Text>
+          <Text style={{ fontSize: Math.round(badgeSize * 0.55) }}>📷</Text>
         </View>
       ) : null}
     </View>

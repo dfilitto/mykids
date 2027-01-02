@@ -7,6 +7,9 @@ O formato segue a convenção [Keep a Changelog](https://keepachangelog.com/pt-B
 ## [Unreleased]
 
 ### Added
+- **Pacote de 15 Avatares Ilustrados estilo Crunchyroll / Netflix**:
+  - Substituídos os emojis simples por 15 retratos ilustrados em alta qualidade (`320×320`, 20–36 KB cada) em `mobile/assets/avatars/`: **Fantasia & Heróis** (Guerreiro, Heroína, Fada, Mago, Ninja, Princesa, Princesa Real, Elfo, Astronauta) e **Família & Pessoas** (Mãe, Pai, Menina, Menino, Vovó, Vovô).
+  - Seletor `AvatarSelector` redesenhado no formato de grade 3 colunas com cartões quadrados arredondados e selo de seleção (estilo Netflix/Crunchyroll), mantendo câmera/galeria para foto real.
 - **Redesign Visual Comercial + Cofrinho estilo Porquinho do Inter + Foto/Avatar editável pela Criança**:
   - Novos endpoints `PATCH /api/v1/children/{id}/profile` e permissão própria em `POST /api/v1/children/{id}/avatar-photo` permitindo à criança/adolescente trocar seu avatar (Fantasia/Pessoas) ou foto de perfil tocando no próprio avatar.
   - Instalado `expo-linear-gradient` e aplicado redesign comercial em todo o app: barra de abas lúdica com cápsulas coloridas por tema e ícone vetorial de cofrinho (`FontAwesome5`), cabeçalhos em gradiente, progresso diário de missões, calendário semanal com indicadores coloridos, **Cofrinho estilo Porquinho do Inter** (saldo em R\$ + Coins, ações circulares `Guardar`/`Resgatar`/`Novo Objetivo` e depósito rápido em 1 toque `+10 / +25 / +50`), Carteira estilo cartão digital jovem, Prêmios em trilha vertical conectada e Home do Responsável com cards KPI elevados.

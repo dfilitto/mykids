@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { AVATARS, COLORS } from '../theme/theme';
 import { pickProfilePhoto } from '../services/photoHelper';
 import { showAlert } from '../services/feedback';
 import { AvatarCircle } from './Ui';
 
 /**
- * Seletor completo de Avatar Grande (Fantasia/Herois + Pessoas) e Foto Real (Camera/Galeria).
- * Funciona tanto para Pais quanto para Criancas.
+ * Seletor de Avatares estilo Netflix / Crunchyroll (grade grande de retratos ilustrados)
+ * + opcao de adicionar foto real pela camera ou galeria.
  */
 export function AvatarSelector({
   selectedKey,
@@ -37,18 +38,19 @@ export function AvatarSelector({
 
   return (
     <View style={styles.container}>
-      {/* Previa grande centralizada */}
+      {/* Previa grande estilo perfil streaming */}
       <View style={styles.previewRow}>
         <AvatarCircle
           avatarKey={selectedKey}
           photoUrl={hasPhoto && !pickedPhoto?.uri ? photoUrl : null}
           localPhotoUri={pickedPhoto?.uri || null}
-          size={88}
+          size={92}
+          roundedSquare
         />
         <View style={{ flex: 1 }}>
-          <Text style={styles.previewTitle}>Foto ou Avatar</Text>
+          <Text style={styles.previewTitle}>Escolha seu Personagem</Text>
           <Text style={styles.previewSub}>
-            Escolha um personagem grande abaixo ou adicione uma foto real!
+            Selecione um avatar estilo anime/streaming abaixo ou use sua própria foto!
           </Text>
           <View style={styles.photoBtns}>
             <TouchableOpacity
@@ -65,8 +67,8 @@ export function AvatarSelector({
             </TouchableOpacity>
           </View>
           {hasPhoto && onClearPhoto ? (
-            <TouchableOpacity onPress={onClearPhoto} style={{ marginTop: 6 }}>
-              <Text style={styles.clearPhotoText}>Usar avatar ilustrado no lugar da foto</Text>
+            <TouchableOpacity onPress={onClearPhoto} style={{ marginTop: 7 }}>
+              <Text style={styles.clearPhotoText}>Remover foto e usar avatar ilustrado</Text>
             </TouchableOpacity>
           ) : null}
         </View>
@@ -87,37 +89,51 @@ export function AvatarSelector({
           style={[styles.catTab, category === 'people' && styles.catTabActive]}
         >
           <Text style={[styles.catTabText, category === 'people' && { color: accentColor }]}>
-            👨‍👩‍👧‍👦 Pessoas
+            👨‍👩‍👧‍👦 Família & Pessoas
           </Text>
         </TouchableOpacity>
       </View>
 
-      {/* Grade de avatares grandes */}
+      {/* Grade 3 colunas estilo Netflix / Crunchyroll */}
       <View style={styles.grid}>
         {filtered.map((av) => {
           const isSelected = !hasPhoto && selectedKey === av.key;
           return (
             <TouchableOpacity
               key={av.key}
-              activeOpacity={0.8}
+              activeOpacity={0.85}
               onPress={() => {
                 if (hasPhoto && onClearPhoto) {
                   onClearPhoto();
                 }
                 onSelectKey(av.key);
               }}
-              style={[
-                styles.avatarCard,
-                isSelected && {
-                  borderColor: accentColor,
-                  backgroundColor: '#EEF2FF',
-                },
-              ]}
+              style={styles.tileWrap}
             >
-              <AvatarCircle avatarKey={av.key} size={58} />
+              <View
+                style={[
+                  styles.portraitFrame,
+                  { backgroundColor: av.bg },
+                  isSelected && {
+                    borderColor: accentColor,
+                    borderWidth: 3.5,
+                    transform: [{ scale: 1.03 }],
+                  },
+                ]}
+              >
+                <Image source={av.image} style={styles.portraitImg} resizeMode="cover" />
+                {isSelected ? (
+                  <View style={[styles.checkBadge, { backgroundColor: accentColor }]}>
+                    <Ionicons name="checkmark" size={14} color="#FFFFFF" />
+                  </View>
+                ) : null}
+              </View>
               <Text
                 numberOfLines={1}
-                style={[styles.avatarLabel, isSelected && { color: accentColor, fontWeight: '800' }]}
+                style={[
+                  styles.avatarLabel,
+                  isSelected && { color: accentColor, fontWeight: '900' },
+                ]}
               >
                 {av.label}
               </Text>
@@ -130,94 +146,94 @@ export function AvatarSelector({
 }
 
 const styles = StyleSheet.create({
-  container: {
-    marginVertical: 8,
-  },
+  container: { marginVertical: 6 },
   previewRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    backgroundColor: '#F8FAFC',
-    padding: 12,
-    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+    padding: 14,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: COLORS.border,
-    marginBottom: 12,
+    marginBottom: 14,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
   },
-  previewTitle: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: COLORS.text,
-  },
-  previewSub: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    marginTop: 2,
-    lineHeight: 16,
-  },
-  photoBtns: {
-    flexDirection: 'row',
-    gap: 8,
-    marginTop: 8,
-  },
+  previewTitle: { fontSize: 16, fontWeight: '900', color: COLORS.text },
+  previewSub: { fontSize: 12, color: COLORS.textSecondary, marginTop: 2, lineHeight: 16 },
+  photoBtns: { flexDirection: 'row', gap: 8, marginTop: 10 },
   photoBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 12,
     borderWidth: 1.5,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F8FAFC',
   },
-  photoBtnText: {
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  clearPhotoText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: COLORS.danger,
-  },
+  photoBtnText: { fontSize: 12, fontWeight: '800' },
+  clearPhotoText: { fontSize: 11, fontWeight: '700', color: COLORS.danger },
   catTabs: {
     flexDirection: 'row',
     backgroundColor: '#E2E8F0',
-    borderRadius: 12,
-    padding: 3,
-    marginBottom: 12,
+    borderRadius: 14,
+    padding: 4,
+    marginBottom: 14,
   },
   catTab: {
     flex: 1,
-    paddingVertical: 8,
-    borderRadius: 9,
+    paddingVertical: 9,
+    borderRadius: 10,
     alignItems: 'center',
   },
-  catTabActive: {
-    backgroundColor: '#FFFFFF',
-  },
-  catTabText: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: COLORS.textSecondary,
-  },
+  catTabActive: { backgroundColor: '#FFFFFF' },
+  catTabText: { fontSize: 12, fontWeight: '800', color: COLORS.textSecondary },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
     justifyContent: 'space-between',
+    rowGap: 14,
   },
-  avatarCard: {
-    width: '23%',
-    minWidth: 74,
+  tileWrap: {
+    width: '31%',
     alignItems: 'center',
-    paddingVertical: 10,
-    paddingHorizontal: 4,
-    borderRadius: 16,
-    backgroundColor: '#FFFFFF',
+  },
+  portraitFrame: {
+    width: '100%',
+    aspectRatio: 1,
+    borderRadius: 20,
+    overflow: 'hidden',
     borderWidth: 2,
-    borderColor: COLORS.border,
+    borderColor: '#E2E8F0',
+    position: 'relative',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 4,
+  },
+  portraitImg: {
+    width: '100%',
+    height: '100%',
+  },
+  checkBadge: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
   },
   avatarLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
-    color: COLORS.textSecondary,
+    color: COLORS.text,
     marginTop: 6,
     textAlign: 'center',
   },
