@@ -7,6 +7,11 @@ O formato segue a convenção [Keep a Changelog](https://keepachangelog.com/pt-B
 ## [Unreleased]
 
 ### Added
+- **Identidade Visual Comercial Completa, Personalização de Mascote do Porquinho, Temas & Papéis de Parede**:
+  - Migration `backend/database/migrations/005_personalization.sql` adicionando `children.theme_key`, `children.piggy_key`, `children.wallpaper_key` e `guardians.wallpaper_key` no MySQL e nos endpoints de perfil/sessão (`AuthController`, `ProfileAvatarController`).
+  - **6 Mascotes ilustrados do Porquinho** em estilo anime cel-shaded (`Clássico`, `Real`, `Astronauta`, `Ninja`, `Unicórnio`, `Super-Herói`) em `mobile/assets/piggies/` exibidos no Cofrinho e trocáveis pela criança em 1 toque.
+  - **5 Papéis de Parede suaves** (`Limpo`, `Galáxia Pastel`, `Nuvens Mágicas`, `Menta`, `Pôr do Sol`) aplicados com película de legibilidade (`AppBackground`) para crianças e responsáveis, mais **5 Cores de Tema** personalizáveis no Modo Criança (`Roxo Mágico`, `Azul Espacial`, `Rosa Estrela`, `Verde Aventura`, `Laranja Solar`).
+  - **Ícone oficial do App** (`icon.png`, `android-icon-foreground.png`, `favicon.png`), fonte **Nunito** (`@expo-google-fonts/nunito`), **Confete animado** (`CelebrationModal`) ao concluir missões ou bater metas no Porquinho, ícones vetoriais pastel (`TaskIconBadge`), moldura responsiva centralizada na Web e unificação visual com cabeçalhos em gradiente em todas as telas do Responsável e de Login.
 - **Biblioteca de Prêmios Pré-definidos ("✨ Modelos Prontos") no MySQL**:
   - Migration `backend/database/migrations/004_reward_presets.sql` criando a tabela `reward_presets` (pronta para o futuro CMS) com 16 prêmios curados do Nível 2 ao 10 divididos em 4 categorias (**Lazer**, **Passeios**, **Privilégios**, **Especiais**) e faixa etária sugerida, além da coluna `level_rewards.preset_id`.
   - Novos endpoints `GET /api/v1/reward-presets` e `POST /api/v1/rewards/from-presets` (com suporte a prêmio para **Toda a família** ou **filho específico**).

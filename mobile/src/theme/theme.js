@@ -1,3 +1,138 @@
+export const FONTS = {
+  regular: 'Nunito_500Medium',
+  semiBold: 'Nunito_700Bold',
+  bold: 'Nunito_800ExtraBold',
+  black: 'Nunito_900Black',
+};
+
+export const CHILD_THEMES = [
+  {
+    key: 'purple',
+    label: 'Roxo Mágico',
+    primary: '#7C3AED',
+    dark: '#4C1D95',
+    soft: '#F3E8FF',
+    gradient: ['#7C3AED', '#4F46E5', '#2563EB'],
+  },
+  {
+    key: 'blue',
+    label: 'Azul Espacial',
+    primary: '#2563EB',
+    dark: '#1E3A8A',
+    soft: '#DBEAFE',
+    gradient: ['#1D4ED8', '#0284C7', '#06B6D4'],
+  },
+  {
+    key: 'pink',
+    label: 'Rosa Estrela',
+    primary: '#DB2777',
+    dark: '#831843',
+    soft: '#FCE7F3',
+    gradient: ['#EC4899', '#A855F7', '#7C3AED'],
+  },
+  {
+    key: 'green',
+    label: 'Verde Aventura',
+    primary: '#059669',
+    dark: '#064E3B',
+    soft: '#D1FAE5',
+    gradient: ['#059669', '#0D9488', '#0284C7'],
+  },
+  {
+    key: 'orange',
+    label: 'Laranja Solar',
+    primary: '#EA580C',
+    dark: '#9A3412',
+    soft: '#FFEDD5',
+    gradient: ['#FF6B00', '#F97316', '#F59E0B'],
+  },
+];
+
+export const PIGGY_MASCOTS = [
+  {
+    key: 'piggy_classic',
+    label: 'Clássico',
+    bg: '#5B21B6',
+    ring: '#FBBF24',
+    image: require('../../assets/piggies/piggy_classic.jpg'),
+  },
+  {
+    key: 'piggy_royal',
+    label: 'Real',
+    bg: '#7E22CE',
+    ring: '#F59E0B',
+    image: require('../../assets/piggies/piggy_royal.jpg'),
+  },
+  {
+    key: 'piggy_astronaut',
+    label: 'Astronauta',
+    bg: '#1D4ED8',
+    ring: '#38BDF8',
+    image: require('../../assets/piggies/piggy_astronaut.jpg'),
+  },
+  {
+    key: 'piggy_ninja',
+    label: 'Ninja',
+    bg: '#B91C1C',
+    ring: '#FB923C',
+    image: require('../../assets/piggies/piggy_ninja.jpg'),
+  },
+  {
+    key: 'piggy_unicorn',
+    label: 'Unicórnio',
+    bg: '#DB2777',
+    ring: '#E879F9',
+    image: require('../../assets/piggies/piggy_unicorn.jpg'),
+  },
+  {
+    key: 'piggy_hero',
+    label: 'Super-Herói',
+    bg: '#0284C7',
+    ring: '#EF4444',
+    image: require('../../assets/piggies/piggy_hero.jpg'),
+  },
+];
+
+export const APP_WALLPAPERS = [
+  {
+    key: 'wall_none',
+    label: 'Limpo',
+    type: 'solid',
+    bg: '#F6F8FC',
+    previewColors: ['#F8FAFC', '#E2E8F0'],
+  },
+  {
+    key: 'wall_galaxy',
+    label: 'Galáxia',
+    type: 'image',
+    image: require('../../assets/wallpapers/wall_galaxy.jpg'),
+    scrim: 'rgba(255,255,255,0.34)',
+    previewColors: ['#EDE9FE', '#FCE7F3'],
+  },
+  {
+    key: 'wall_clouds',
+    label: 'Nuvens',
+    type: 'image',
+    image: require('../../assets/wallpapers/wall_clouds.jpg'),
+    scrim: 'rgba(255,255,255,0.30)',
+    previewColors: ['#DBEAFE', '#FFEDD5'],
+  },
+  {
+    key: 'wall_mint',
+    label: 'Menta',
+    type: 'gradient',
+    colors: ['#ECFDF5', '#F0FDFA', '#E0F2FE'],
+    previewColors: ['#A7F3D0', '#BAE6FD'],
+  },
+  {
+    key: 'wall_sunset',
+    label: 'Pôr do Sol',
+    type: 'gradient',
+    colors: ['#FFF7ED', '#FEF3C7', '#FCE7F3'],
+    previewColors: ['#FED7AA', '#FBCFE8'],
+  },
+];
+
 export const COLORS = {
   // Base neutra limpa
   background: '#F6F8FC',
@@ -216,14 +351,14 @@ const LEGACY_AVATAR_MAP = {
 };
 
 export const TASK_ICONS = [
-  { key: 'task_bed', label: 'Cama', emoji: '🛏️' },
-  { key: 'task_dishes', label: 'Louça', emoji: '🍽️' },
-  { key: 'task_study', label: 'Estudar', emoji: '📚' },
-  { key: 'task_broom', label: 'Arrumar', emoji: '🧹' },
-  { key: 'task_tooth', label: 'Higiene', emoji: '🪥' },
-  { key: 'task_pet', label: 'Pet', emoji: '🐶' },
-  { key: 'task_plant', label: 'Plantas', emoji: '🌱' },
-  { key: 'task_star', label: 'Missão', emoji: '⭐' },
+  { key: 'task_bed', label: 'Cama', emoji: '🛏️', icon: 'bed', color: '#4F46E5', bg: '#EEF2FF' },
+  { key: 'task_dishes', label: 'Louça', emoji: '🍽️', icon: 'restaurant', color: '#0284C7', bg: '#E0F2FE' },
+  { key: 'task_study', label: 'Estudar', emoji: '📚', icon: 'book', color: '#7C3AED', bg: '#F3E8FF' },
+  { key: 'task_broom', label: 'Arrumar', emoji: '🧹', icon: 'sparkles', color: '#EA580C', bg: '#FFEDD5' },
+  { key: 'task_tooth', label: 'Higiene', emoji: '🪥', icon: 'water', color: '#0891B2', bg: '#CFFAFE' },
+  { key: 'task_pet', label: 'Pet', emoji: '🐶', icon: 'paw', color: '#D97706', bg: '#FEF3C7' },
+  { key: 'task_plant', label: 'Plantas', emoji: '🌱', icon: 'leaf', color: '#059669', bg: '#D1FAE5' },
+  { key: 'task_star', label: 'Missão', emoji: '⭐', icon: 'star', color: '#DB2777', bg: '#FCE7F3' },
 ];
 
 export const REWARD_ICONS = [
@@ -265,6 +400,22 @@ export function getAvatarMeta(key) {
 
 export function getTaskEmoji(key) {
   return (TASK_ICONS.find((i) => i.key === key) || TASK_ICONS[TASK_ICONS.length - 1]).emoji;
+}
+
+export function getTaskIconMeta(key) {
+  return TASK_ICONS.find((i) => i.key === key) || TASK_ICONS[TASK_ICONS.length - 1];
+}
+
+export function getChildTheme(key) {
+  return CHILD_THEMES.find((t) => t.key === key) || CHILD_THEMES[0];
+}
+
+export function getPiggyMeta(key) {
+  return PIGGY_MASCOTS.find((p) => p.key === key) || PIGGY_MASCOTS[0];
+}
+
+export function getWallpaperMeta(key) {
+  return APP_WALLPAPERS.find((w) => w.key === key) || APP_WALLPAPERS[0];
 }
 
 export function getRewardEmoji(key) {

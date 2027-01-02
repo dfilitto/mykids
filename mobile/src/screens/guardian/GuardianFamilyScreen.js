@@ -12,6 +12,8 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useAuth } from '../../context/AuthContext';
 import { api, API_BASE_URL } from '../../services/api';
@@ -24,6 +26,8 @@ import {
   PrimaryButton,
   StatusBadge,
 } from '../../components/Ui';
+import { AppBackground } from '../../components/AppBackground';
+import { AppearanceModal } from '../../components/AppearanceModal';
 import { AvatarSelector } from '../../components/AvatarSelector';
 import {
   COLORS,
@@ -102,10 +106,12 @@ export function GuardianFamilyScreen() {
   const [bonusAmount, setBonusAmount] = useState('20');
   const [bonusDesc, setBonusDesc] = useState('');
 
-  // PIN
+  // PIN & Papel de parede do responsavel
   const [pinInput, setPinInput] = useState('');
   const [pinPassword, setPinPassword] = useState('');
   const [saving, setSaving] = useState(false);
+  const [appearanceOpen, setAppearanceOpen] = useState(false);
+  const [savingAppearance, setSavingAppearance] = useState(false);
 
   const loadAll = useCallback(async () => {
     setRefreshing(true);
@@ -463,6 +469,20 @@ export function GuardianFamilyScreen() {
     }
   };
 
+  const handleSaveWallpaper = async ({ wallpaper_key }) => {
+    setSavingAppearance(true);
+    try {
+      await api.updateGuardianProfile({ wallpaper_key });
+      await refreshSession();
+      setAppearanceOpen(false);
+      showAlert('Fundo atualizado! 🎨', 'O papel de parede do seu painel foi salvo.');
+    } catch (e) {
+      showAlert('Erro', e.message || 'Não foi possível salvar o papel de parede.');
+    } finally {
+      setSavingAppearance(false);
+    }
+  };
+
   const handleSavePin = async () => {
     if (pinInput.length !== 4) {
       showAlert('PIN inválido', 'Digite exatamente 4 números.');
@@ -493,14 +513,37 @@ export function GuardianFamilyScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadAll} />}
-      >
-        <Text style={styles.title}>Família & Gestão</Text>
+    <AppBackground>
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadAll} />}
+        >
+          <LinearGradient
+            colors={['#312E81', '#4F46E5', '#6366F1']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.hero}
+          >
+            <View style={styles.heroDecor} />
+            <View style={styles.heroTopRow}>
+              <View style={styles.heroIconWrap}>
+                <Ionicons name="people" size={24} color="#FFFFFF" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.title}>Família & Gestão</Text>
+                <Text style={styles.heroSubtitle}>
+                  Filhos, mesada, prêmios por nível e aparência
+                </Text>
+              </View>
+              <TouchableOpacity onPress={() => setAppearanceOpen(true)} style={styles.wallBtn}>
+                <Ionicons name="color-palette" size={18} color="#FFFFFF" />
+              </TouchableOpacity>
+            </View>
+          </LinearGradient>
 
-        <View style={styles.subTabs}>
+          <View style={styles.body}>
+            <View style={styles.subTabs}>
           {[
             { key: 'children', label: 'Filhos' },
             { key: 'allowance', label: 'Mesada' },
@@ -796,6 +839,13 @@ export function GuardianFamilyScreen() {
                 onPress={openParentProfileModal}
                 style={{ marginTop: 14 }}
               />
+              <PrimaryButton
+                title="Personalizar Papel de Parede 🎨"
+                outline
+                color={COLORS.childPrimary}
+                onPress={() => setAppearanceOpen(true)}
+                style={{ marginTop: 10 }}
+              />
             </Card>
 
             <Card>
@@ -846,11 +896,12 @@ export function GuardianFamilyScreen() {
             </Card>
           </>
         ) : null}
+          </View>
       </ScrollView>
 
       {/* Modal Cadastrar / Editar Filho (tela cheia com scroll para avatares grandes + foto) */}
       <Modal visible={childModal} animationType="slide" onRequestClose={() => setChildModal(false)}>
-        <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.modalSafe} edges={['top', 'left', 'right', 'bottom']}>
           <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>
@@ -860,7 +911,7 @@ export function GuardianFamilyScreen() {
                 <Text style={styles.linkText}>Cancelar</Text>
               </TouchableOpacity>
             </View>
-            <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+            <ScrollView contentContainerStyle={styles.modalScroll} keyboardShouldPersistTaps="handled">
               <AvatarSelector
                 selectedKey={childAvatar}
                 onSelectKey={setChildAvatar}
@@ -906,7 +957,7 @@ export function GuardianFamilyScreen() {
 
       {/* Modal Editar Perfil / Avatar / Foto do Responsavel */}
       <Modal visible={profileModal} animationType="slide" onRequestClose={() => setProfileModal(false)}>
-        <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.modalSafe} edges={['top', 'left', 'right', 'bottom']}>
           <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Meu Perfil</Text>
@@ -914,7 +965,7 @@ export function GuardianFamilyScreen() {
                 <Text style={styles.linkText}>Cancelar</Text>
               </TouchableOpacity>
             </View>
-            <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+            <ScrollView contentContainerStyle={styles.modalScroll} keyboardShouldPersistTaps="handled">
               <AvatarSelector
                 selectedKey={parentAvatar}
                 onSelectKey={setParentAvatar}
@@ -954,7 +1005,7 @@ export function GuardianFamilyScreen() {
 
       {/* Modal Biblioteca de Modelos Prontos de Premios */}
       <Modal visible={presetModal} animationType="slide" onRequestClose={() => setPresetModal(false)}>
-        <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.modalSafe} edges={['top', 'left', 'right', 'bottom']}>
           <View style={styles.modalHeader}>
             <View style={{ flex: 1 }}>
               <Text style={styles.modalTitle}>✨ Modelos de Prêmios</Text>
@@ -967,7 +1018,7 @@ export function GuardianFamilyScreen() {
             </TouchableOpacity>
           </View>
 
-          <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 110 }]}>
+          <ScrollView contentContainerStyle={[styles.modalScroll, { paddingBottom: 110 }]}>
             {/* Destinatario: Toda a familia ou filho especifico */}
             <Text style={styles.filterLabel}>Para quem vale o prêmio?</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
@@ -1248,14 +1299,62 @@ export function GuardianFamilyScreen() {
           </View>
         </View>
       </Modal>
-    </SafeAreaView>
+      <AppearanceModal
+        visible={appearanceOpen}
+        onClose={() => setAppearanceOpen(false)}
+        mode="guardian"
+        initialWallpaper={guardian?.wallpaper_key}
+        onSave={handleSaveWallpaper}
+        saving={savingAppearance}
+      />
+      </SafeAreaView>
+    </AppBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.background },
-  scroll: { padding: 18, paddingBottom: 36 },
-  title: { fontSize: 23, fontWeight: '900', color: COLORS.text, marginBottom: 14 },
+  safe: { flex: 1, backgroundColor: 'transparent' },
+  modalSafe: { flex: 1, backgroundColor: COLORS.background },
+  modalScroll: { padding: 18, paddingBottom: 36 },
+  scroll: { paddingBottom: 36 },
+  hero: {
+    paddingHorizontal: 20,
+    paddingTop: 18,
+    paddingBottom: 28,
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  heroDecor: {
+    position: 'absolute',
+    width: 170,
+    height: 170,
+    borderRadius: 85,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    top: -55,
+    right: -35,
+  },
+  heroTopRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  heroIconWrap: {
+    width: 46,
+    height: 46,
+    borderRadius: 15,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  wallBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  title: { fontSize: 22, fontWeight: '900', color: '#FFFFFF' },
+  heroSubtitle: { fontSize: 12, color: '#E0E7FF', marginTop: 2 },
+  body: { paddingHorizontal: 18, marginTop: -14 },
   subTabs: {
     flexDirection: 'row',
     backgroundColor: '#E2E8F0',

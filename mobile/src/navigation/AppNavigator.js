@@ -1,12 +1,12 @@
 import React from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { FontAwesome5, Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
-import { COLORS } from '../theme/theme';
+import { COLORS, FONTS, getChildTheme } from '../theme/theme';
 
 // Auth screens
 import { WelcomeScreen } from '../screens/auth/WelcomeScreen';
@@ -95,13 +95,20 @@ const CHILD_TAB_THEME = {
 };
 
 function ChildTabs() {
+  const { child } = useAuth();
+  const childTheme = getChildTheme(child?.theme_key);
   const insets = useSafeAreaInsets();
   const bottomPad = Math.max(10, insets.bottom);
+
+  const tabThemeMap = {
+    ...CHILD_TAB_THEME,
+    Missoes: { color: childTheme.primary, bg: childTheme.soft, label: 'Missões' },
+  };
 
   return (
     <Tab.Navigator
       screenOptions={({ route }) => {
-        const theme = CHILD_TAB_THEME[route.name] || CHILD_TAB_THEME.Missoes;
+        const theme = tabThemeMap[route.name] || tabThemeMap.Missoes;
         return {
           headerShown: false,
           tabBarActiveTintColor: theme.color,
@@ -155,9 +162,10 @@ export function AppNavigator() {
   if (initializing) {
     return (
       <View style={styles.splash}>
-        <Text style={{ fontSize: 54, marginBottom: 10 }}>🌟🪙</Text>
+        <Image source={require('../../assets/icon.png')} style={styles.splashLogo} />
         <Text style={styles.splashTitle}>MyKids</Text>
-        <ActivityIndicator color={COLORS.parentPrimary} style={{ marginTop: 14 }} />
+        <Text style={styles.splashSub}>Missões, Coins & Educação Financeira</Text>
+        <ActivityIndicator color={COLORS.parentPrimary} style={{ marginTop: 18 }} />
       </View>
     );
   }
@@ -176,10 +184,23 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: COLORS.background,
   },
+  splashLogo: {
+    width: 104,
+    height: 104,
+    borderRadius: 28,
+    marginBottom: 14,
+  },
   splashTitle: {
     fontSize: 32,
+    fontFamily: FONTS.black,
     fontWeight: '900',
     color: COLORS.parentPrimary,
+  },
+  splashSub: {
+    fontSize: 13,
+    fontFamily: FONTS.semiBold,
+    color: COLORS.textSecondary,
+    marginTop: 4,
   },
   tabPill: {
     width: 46,

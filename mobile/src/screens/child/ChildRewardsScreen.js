@@ -13,6 +13,7 @@ import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
 import { showAlert } from '../../services/feedback';
 import { Card, EmptyState, ProgressBar, StatusBadge } from '../../components/Ui';
+import { AppBackground } from '../../components/AppBackground';
 import { COLORS, getRewardEmoji } from '../../theme/theme';
 
 export function ChildRewardsScreen() {
@@ -54,7 +55,8 @@ export function ChildRewardsScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+    <AppBackground fallbackBg="#F0F9FF">
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadData} />}
@@ -154,12 +156,13 @@ export function ChildRewardsScreen() {
           )}
         </View>
       </ScrollView>
-    </SafeAreaView>
+      </SafeAreaView>
+    </AppBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#F0F9FF' },
+  safe: { flex: 1, backgroundColor: 'transparent' },
   scroll: { paddingBottom: 34 },
   levelHero: {
     paddingHorizontal: 22,

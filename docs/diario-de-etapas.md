@@ -131,3 +131,13 @@ Registro cronológico de decisões, entregas e avanços do projeto.
 - Criado modal **✨ Modelos Prontos** em `GuardianTasksScreen.js` com filtros por categoria (`Quarto`, `Casa`, `Estudos`, `Hábitos`) e faixa etária (`4-7 anos`, `6-10 anos`, `8-13 anos`, `Todas as idades`), seleção em lote para múltiplos filhos, selo **`Já ativa ✓`** e botão **`Personalizar ✏️`**.
 - Atualizados Web App (`/app/`) na Hostinger, contrato de API (`docs/03-contrato-api.md`) e repositório GitHub (`develop`).
 - Expandida a mesma arquitetura de modelos prontos para **Prêmios por Nível**: criada e aplicada migration `004_reward_presets.sql` (`reward_presets` com 16 prêmios progressivos do Nível 2 ao 10 + `level_rewards.preset_id`), endpoints `GET /api/v1/reward-presets` e `POST /api/v1/rewards/from-presets`, e modal **✨ Modelos de Prêmios** em `GuardianFamilyScreen.js` com filtro por categoria/idade, escolha de *Toda a família* ou filho específico, ativação em lote e personalização.
+
+---
+
+## 2027-01-02 — Acabamento Visual Comercial: Logo Oficial, Fonte Nunito, Mascotes do Porquinho, Papéis de Parede & Confete
+
+### Entregas Realizadas
+- Gerado o **ícone oficial do app MyKids** (`icon.png`, `android-icon-foreground.png`, `android-icon-background.png`, `favicon.png`), **6 mascotes ilustrados do Porquinho** (`Clássico`, `Real`, `Astronauta`, `Ninja`, `Unicórnio`, `Super-Herói`) e **papéis de parede pastel** (`Galáxia`, `Nuvens`, `Menta`, `Pôr do Sol`).
+- Criada e aplicada na Hostinger a migration `005_personalization.sql` (`children.theme_key`, `children.piggy_key`, `children.wallpaper_key`, `guardians.wallpaper_key`), persistindo a personalização visual no MySQL em qualquer aparelho.
+- Instalados `@expo-google-fonts/nunito`, `expo-font` e `react-native-svg`, configurada a moldura responsiva centralizada no Web (`App.js`) e criados os componentes `AppBackground`, `AppearanceModal`, `CelebrationModal` (confete animado), `TaskIconBadge` e `PiggyAvatar`.
+- Unificadas visualmente todas as telas de Login, Boas-vindas e do Responsável (`Início`, `Aprovar`, `Tarefas`, `Família`) com cabeçalhos em gradiente, campos com ícones e mostrar/ocultar senha.

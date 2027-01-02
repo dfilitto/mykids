@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -16,7 +16,7 @@ export function WelcomeScreen({ navigation }) {
       >
         <View style={styles.decor} />
         <View style={styles.logoBadge}>
-          <Text style={styles.logoEmoji}>🌟🪙</Text>
+          <Image source={require('../../../assets/icon.png')} style={styles.logoImg} />
         </View>
         <Text style={styles.brand}>MyKids</Text>
         <Text style={styles.tagline}>
@@ -34,7 +34,7 @@ export function WelcomeScreen({ navigation }) {
             onPress={() => navigation.navigate('GuardianAuth')}
           >
             <View style={[styles.iconBox, { backgroundColor: '#EEF2FF' }]}>
-              <Text style={styles.roleEmoji}>👨‍👩‍👧‍👦</Text>
+              <Ionicons name="people" size={28} color={COLORS.parentPrimary} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.roleTitle}>Sou Responsável</Text>
@@ -51,7 +51,7 @@ export function WelcomeScreen({ navigation }) {
             onPress={() => navigation.navigate('ChildCodeLogin')}
           >
             <View style={[styles.iconBox, { backgroundColor: '#F3E8FF' }]}>
-              <Text style={styles.roleEmoji}>🚀</Text>
+              <Ionicons name="rocket" size={28} color={COLORS.childPrimary} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.roleTitle}>Sou Criança / Jovem</Text>
@@ -93,15 +93,19 @@ const styles = StyleSheet.create({
     right: -40,
   },
   logoBadge: {
-    width: 78,
-    height: 78,
-    borderRadius: 26,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
+    width: 92,
+    height: 92,
+    borderRadius: 28,
+    backgroundColor: '#FFFFFF',
+    padding: 4,
+    marginBottom: 14,
+    shadowColor: '#1E1B4B',
+    shadowOpacity: 0.25,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 8,
   },
-  logoEmoji: { fontSize: 38 },
+  logoImg: { width: '100%', height: '100%', borderRadius: 24 },
   brand: { fontSize: 38, fontWeight: '900', color: '#FFFFFF', letterSpacing: -0.6 },
   tagline: {
     fontSize: 14,

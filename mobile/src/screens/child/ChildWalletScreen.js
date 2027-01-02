@@ -20,6 +20,7 @@ import {
   PrimaryButton,
   StatusBadge,
 } from '../../components/Ui';
+import { AppBackground } from '../../components/AppBackground';
 import { COLORS, formatBrlFromCents, formatDateBr } from '../../theme/theme';
 
 export function ChildWalletScreen() {
@@ -111,7 +112,8 @@ export function ChildWalletScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+    <AppBackground fallbackBg="#FFFDF7">
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadData} />}
@@ -251,12 +253,13 @@ export function ChildWalletScreen() {
           </View>
         </View>
       </Modal>
-    </SafeAreaView>
+      </SafeAreaView>
+    </AppBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#FFFDF7' },
+  safe: { flex: 1, backgroundColor: 'transparent' },
   scroll: { padding: 18, paddingBottom: 34 },
   pageEyebrow: { fontSize: 11, fontWeight: '900', color: COLORS.coinDark, letterSpacing: 1 },
   title: { fontSize: 25, fontWeight: '900', color: COLORS.text, marginBottom: 14 },

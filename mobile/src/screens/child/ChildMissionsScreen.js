@@ -26,14 +26,19 @@ import {
   PrimaryButton,
   ProgressBar,
   StatusBadge,
+  TaskIconBadge,
 } from '../../components/Ui';
+import { AppBackground } from '../../components/AppBackground';
+import { AppearanceModal } from '../../components/AppearanceModal';
 import { AvatarSelector } from '../../components/AvatarSelector';
+import { CelebrationModal } from '../../components/CelebrationModal';
 import { ProtectedTaskPhoto } from '../../components/ProtectedTaskPhoto';
 import { PinModal } from '../../components/PinModal';
 import {
   COLORS,
   WEEKDAYS,
   formatDayShort,
+  getChildTheme,
   getTaskEmoji,
 } from '../../theme/theme';
 
@@ -65,6 +70,11 @@ export function ChildMissionsScreen() {
   const [pinModalOpen, setPinModalOpen] = useState(false);
   const [pinLoading, setPinLoading] = useState(false);
   const [pinError, setPinError] = useState('');
+
+  // Personalizacao (Cor do Tema, Mascote do Porquinho e Fundo) + Celebracao Confete
+  const [appearanceOpen, setAppearanceOpen] = useState(false);
+  const [savingAppearance, setSavingAppearance] = useState(false);
+  const [celebration, setCelebration] = useState(null);
 
   const loadData = useCallback(async () => {
     if (!child?.id) return;
@@ -135,12 +145,29 @@ export function ChildMissionsScreen() {
     }
   };
 
+  const handleSaveAppearance = async (prefs) => {
+    if (!child?.id) return;
+    setSavingAppearance(true);
+    try {
+      await api.updateChildProfile(child.id, prefs);
+      setAppearanceOpen(false);
+      await Promise.all([loadData(), refreshSession()]);
+    } catch (e) {
+      showAlert('Ops', e.message || 'Não foi possível salvar a personalização.');
+    } finally {
+      setSavingAppearance(false);
+    }
+  };
+
   const handleSubmitMission = async () => {
     if (!submitTask) return;
     if (submitTask.requires_photo && !pickedPhoto) {
       showAlert('Foto obrigatória', 'Tire ou escolha uma foto mostrando a missão realizada!');
       return;
     }
+
+    const submittedTitle = submitTask.title;
+    const willCompleteDay = todayTotal > 0 && todayDone + 1 >= todayTotal;
 
     setSubmitting(true);
     try {
@@ -151,10 +178,14 @@ export function ChildMissionsScreen() {
       setSubmitTask(null);
       setPickedPhoto(null);
       setChildNote('');
-      showAlert(
-        'Missão Enviada! 🚀',
-        'Sua foto em baixa resolução foi enviada! Agora é só aguardar o responsável aprovar para ganhar suas coins e XP.'
-      );
+      setCelebration({
+        emoji: willCompleteDay ? '🏆🎉' : '🚀✨',
+        title: willCompleteDay ? 'Dia 100% Concluído!' : 'Missão Enviada!',
+        subtitle: willCompleteDay
+          ? `Você mandou super bem e enviou todas as missões de hoje! Agora é só aguardar a aprovação para receber suas coins e XP.`
+          : `"${submittedTitle}" foi enviada para o responsável aprovar. Assim que aprovada, suas coins e XP entram na hora!`,
+        gradient: childTheme.gradient.slice(0, 2),
+      });
       await loadData();
       refreshSession();
     } catch (e) {
@@ -178,6 +209,7 @@ export function ChildMissionsScreen() {
   };
 
   const profile = dashboard?.child || child;
+  const childTheme = getChildTheme(profile?.theme_key);
   const days = schedule?.days || [];
   const activeDay = days.find((d) => d.date === selectedDate) || days.find((d) => d.is_today) || null;
   const todayObj = days.find((d) => d.is_today);
@@ -208,68 +240,78 @@ export function ChildMissionsScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadData} />}
-      >
-        {/* Cabecalho Hero com Gradiente */}
-        <LinearGradient
-          colors={['#5B21B6', '#7C3AED', '#4F46E5']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.heroGradient}
+    <AppBackground fallbackBg="#F5F3FF">
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadData} />}
         >
-          <View style={styles.decorCircleOne} />
-          <View style={styles.decorCircleTwo} />
+          {/* Cabecalho Hero com Gradiente do Tema da Crianca */}
+          <LinearGradient
+            colors={childTheme.gradient}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.heroGradient}
+          >
+            <View style={styles.decorCircleOne} />
+            <View style={styles.decorCircleTwo} />
 
-          <View style={styles.heroTop}>
-            <TouchableOpacity activeOpacity={0.85} onPress={openProfileEditor}>
-              <AvatarCircle
-                avatarKey={profile?.avatar_key}
-                photoUrl={profile?.avatar_photo_url}
-                size={74}
-                editable
-                ringColor="#FDE047"
-              />
-            </TouchableOpacity>
-
-            <View style={{ flex: 1 }}>
-              <Text style={styles.heroHi}>Olá, campeão(ã)!</Text>
-              <Text style={styles.heroName} numberOfLines={1}>
-                {profile?.nickname || profile?.name}
-              </Text>
-              <TouchableOpacity onPress={openProfileEditor}>
-                <Text style={styles.editProfileHint}>Trocar foto / avatar ✏️</Text>
+            <View style={styles.heroTop}>
+              <TouchableOpacity activeOpacity={0.85} onPress={openProfileEditor}>
+                <AvatarCircle
+                  avatarKey={profile?.avatar_key}
+                  photoUrl={profile?.avatar_photo_url}
+                  size={74}
+                  editable
+                  ringColor="#FDE047"
+                />
               </TouchableOpacity>
+
+              <View style={{ flex: 1 }}>
+                <Text style={styles.heroHi}>Olá, campeão(ã)!</Text>
+                <Text style={styles.heroName} numberOfLines={1}>
+                  {profile?.nickname || profile?.name}
+                </Text>
+                <TouchableOpacity onPress={openProfileEditor}>
+                  <Text style={styles.editProfileHint}>Trocar foto / avatar ✏️</Text>
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.heroRightBtns}>
+                <TouchableOpacity
+                  onPress={() => setAppearanceOpen(true)}
+                  style={styles.themeChip}
+                >
+                  <Text style={styles.exitChipText}>🎨 Tema</Text>
+                </TouchableOpacity>
+
+                {isSharedChild ? (
+                  <TouchableOpacity
+                    onPress={() => {
+                      setPinError('');
+                      setPinModalOpen(true);
+                    }}
+                    style={styles.exitChip}
+                  >
+                    <Text style={styles.exitChipText}>Pais 🔒</Text>
+                  </TouchableOpacity>
+                ) : (
+                  <TouchableOpacity
+                    onPress={() =>
+                      confirmDialog(
+                        'Sair da conta?',
+                        'Você precisará do código novamente para entrar.',
+                        logout,
+                        'Sair'
+                      )
+                    }
+                    style={styles.exitChip}
+                  >
+                    <Text style={styles.exitChipText}>Sair</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
             </View>
-
-            {isSharedChild ? (
-              <TouchableOpacity
-                onPress={() => {
-                  setPinError('');
-                  setPinModalOpen(true);
-                }}
-                style={styles.exitChip}
-              >
-                <Text style={styles.exitChipText}>Pais 🔒</Text>
-              </TouchableOpacity>
-            ) : (
-              <TouchableOpacity
-                onPress={() =>
-                  confirmDialog(
-                    'Sair da conta?',
-                    'Você precisará do código novamente para entrar.',
-                    logout,
-                    'Sair'
-                  )
-                }
-                style={styles.exitChip}
-              >
-                <Text style={styles.exitChipText}>Sair</Text>
-              </TouchableOpacity>
-            )}
-          </View>
 
           {/* Pills de stats */}
           <View style={styles.statRow}>
@@ -324,7 +366,7 @@ export function ChildMissionsScreen() {
             <View style={{ marginTop: 10 }}>
               <ProgressBar
                 percent={todayPct}
-                color={todayPct === 100 ? COLORS.success : COLORS.childPrimary}
+                color={todayPct === 100 ? COLORS.success : childTheme.primary}
                 height={10}
               />
             </View>
@@ -408,9 +450,7 @@ export function ChildMissionsScreen() {
                   <View style={[styles.missionAccentBar, { backgroundColor: styleMeta.bar }]} />
                   <View style={styles.missionBody}>
                     <View style={styles.rowStart}>
-                      <View style={[styles.iconTile, { backgroundColor: styleMeta.tileBg }]}>
-                        <Text style={{ fontSize: 28 }}>{getTaskEmoji(task.category_icon)}</Text>
-                      </View>
+                      <TaskIconBadge iconKey={task.category_icon} size={48} />
                       <View style={{ flex: 1 }}>
                         <View style={styles.rowBetween}>
                           <Text style={styles.missionTitle}>{task.title}</Text>
@@ -455,7 +495,7 @@ export function ChildMissionsScreen() {
                                 ? 'Refazer Missão 📸'
                                 : 'Concluir Missão 📸'
                             }
-                            color={COLORS.childPrimary}
+                            color={childTheme.primary}
                             onPress={() => {
                               setSubmitTask(task);
                               setPickedPhoto(null);
@@ -490,7 +530,7 @@ export function ChildMissionsScreen() {
         animationType="slide"
         onRequestClose={() => setProfileOpen(false)}
       >
-        <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.modalSafe} edges={['top', 'left', 'right', 'bottom']}>
           <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Meu Visual ✨</Text>
@@ -661,6 +701,26 @@ export function ChildMissionsScreen() {
         </View>
       </Modal>
 
+      <AppearanceModal
+        visible={appearanceOpen}
+        onClose={() => setAppearanceOpen(false)}
+        mode="child"
+        initialTheme={profile?.theme_key}
+        initialPiggy={profile?.piggy_key}
+        initialWallpaper={profile?.wallpaper_key}
+        onSave={handleSaveAppearance}
+        saving={savingAppearance}
+      />
+
+      <CelebrationModal
+        visible={Boolean(celebration)}
+        onClose={() => setCelebration(null)}
+        emoji={celebration?.emoji}
+        title={celebration?.title}
+        subtitle={celebration?.subtitle}
+        gradient={celebration?.gradient}
+      />
+
       <PinModal
         visible={pinModalOpen}
         onClose={() => setPinModalOpen(false)}
@@ -668,12 +728,23 @@ export function ChildMissionsScreen() {
         loading={pinLoading}
         error={pinError}
       />
-    </SafeAreaView>
+      </SafeAreaView>
+    </AppBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#F5F3FF' },
+  safe: { flex: 1, backgroundColor: 'transparent' },
+  modalSafe: { flex: 1, backgroundColor: '#F5F3FF' },
+  heroRightBtns: { alignItems: 'flex-end', gap: 6 },
+  themeChip: {
+    backgroundColor: 'rgba(255,255,255,0.22)',
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.3)',
+  },
   scroll: { paddingBottom: 34 },
   heroGradient: {
     paddingHorizontal: 18,

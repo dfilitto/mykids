@@ -19,15 +19,20 @@ import {
   Card,
   EmptyState,
   InputField,
+  PiggyAvatar,
   PrimaryButton,
   ProgressBar,
   StatusBadge,
 } from '../../components/Ui';
+import { AppBackground } from '../../components/AppBackground';
+import { AppearanceModal } from '../../components/AppearanceModal';
+import { CelebrationModal } from '../../components/CelebrationModal';
 import {
   COLORS,
   GOAL_ICONS,
   formatBrlFromCents,
   getGoalEmoji,
+  getPiggyMeta,
 } from '../../theme/theme';
 
 const INTER_ORANGE = '#FF6B00';
@@ -55,6 +60,11 @@ export function ChildGoalsScreen() {
   const [moveAmount, setMoveAmount] = useState('10');
   const [saving, setSaving] = useState(false);
   const [quickBusyKey, setQuickBusyKey] = useState(null);
+  const [appearanceOpen, setAppearanceOpen] = useState(false);
+  const [savingAppearance, setSavingAppearance] = useState(false);
+  const [celebration, setCelebration] = useState(null);
+
+  const piggyMeta = getPiggyMeta(child?.piggy_key);
 
   const loadGoals = useCallback(async () => {
     if (!child?.id) return;
@@ -105,6 +115,20 @@ export function ChildGoalsScreen() {
     }
   };
 
+  const handleSaveAppearance = async (prefs) => {
+    if (!child?.id) return;
+    setSavingAppearance(true);
+    try {
+      await api.updateChildProfile(child.id, prefs);
+      await refreshSession();
+      setAppearanceOpen(false);
+    } catch (e) {
+      showAlert('Ops', e.message || 'Não foi possível salvar a personalização.');
+    } finally {
+      setSavingAppearance(false);
+    }
+  };
+
   const handleQuickDeposit = async (goal, amount) => {
     if ((data.coins_balance || 0) < amount) {
       showAlert(
@@ -117,8 +141,17 @@ export function ChildGoalsScreen() {
     setQuickBusyKey(key);
     try {
       await api.depositGoal(goal.id, amount);
+      const reached100 = goal.saved_coins + amount >= goal.target_coins;
       await loadGoals();
       refreshSession();
+      if (reached100) {
+        setCelebration({
+          title: 'Meta 100% Batida!',
+          subtitle: `Você juntou todas as ${goal.target_coins} coins para "${goal.title}"! Agora já pode liberar na carteira.`,
+          image: piggyMeta.image,
+          gradient: ['#FF5E00', '#F59E0B'],
+        });
+      }
     } catch (e) {
       showAlert('Ops', e.message);
     } finally {
@@ -153,10 +186,12 @@ export function ChildGoalsScreen() {
   const handleCompleteGoal = async (goal) => {
     try {
       await api.completeGoal(goal.id);
-      showAlert(
-        'Objetivo Conquistado! 🎉🐷',
-        `Parabéns! Suas ${goal.saved_coins} coins (${formatBrlFromCents(toCents(goal.saved_coins))}) voltaram para a carteira prontas para você resgatar sua mesada!`
-      );
+      setCelebration({
+        title: 'Objetivo Conquistado!',
+        subtitle: `Parabéns! Suas ${goal.saved_coins} coins (${formatBrlFromCents(toCents(goal.saved_coins))}) voltaram para a carteira prontas para você resgatar sua mesada!`,
+        image: piggyMeta.image,
+        gradient: ['#10B981', '#059669'],
+      });
       await loadGoals();
       refreshSession();
     } catch (e) {
@@ -178,31 +213,35 @@ export function ChildGoalsScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadGoals} />}
-      >
-        {/* Hero Estilo Meu Porquinho do Inter */}
-        <LinearGradient
-          colors={['#FF5E00', '#FF7A00', '#FFA02E']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.hero}
+    <AppBackground fallbackBg="#FFF9F5">
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadGoals} />}
         >
-          <View style={styles.heroDecor} />
-          <View style={styles.heroHeader}>
-            <View style={styles.piggyBadge}>
-              <FontAwesome5 name="piggy-bank" size={22} color="#FF6B00" />
+          {/* Hero Estilo Meu Porquinho do Inter com Mascote Personalizavel */}
+          <LinearGradient
+            colors={['#FF5E00', '#FF7A00', '#FFA02E']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.hero}
+          >
+            <View style={styles.heroDecor} />
+            <View style={styles.heroHeader}>
+              <TouchableOpacity activeOpacity={0.85} onPress={() => setAppearanceOpen(true)}>
+                <PiggyAvatar piggyKey={child?.piggy_key} size={68} editable />
+              </TouchableOpacity>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.heroEyebrow}>MEU PORQUINHO • {piggyMeta.label.toUpperCase()}</Text>
+                <Text style={styles.heroTitle}>Cofrinho de Sonhos</Text>
+                <TouchableOpacity onPress={() => setAppearanceOpen(true)}>
+                  <Text style={styles.swapPiggyHint}>Trocar mascote / fundo ✨</Text>
+                </TouchableOpacity>
+              </View>
+              <View style={styles.ratePill}>
+                <Text style={styles.ratePillText}>{coinsPerBrl} 🪙 = R$ 1</Text>
+              </View>
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.heroEyebrow}>MEU PORQUINHO</Text>
-              <Text style={styles.heroTitle}>Cofrinho de Sonhos</Text>
-            </View>
-            <View style={styles.ratePill}>
-              <Text style={styles.ratePillText}>{coinsPerBrl} 🪙 = R$ 1</Text>
-            </View>
-          </View>
 
           <Text style={styles.heroBalanceLabel}>Total guardado no Cofrinho</Text>
           <Text style={styles.heroMoney}>{formatBrlFromCents(toCents(data.coins_locked_goals))}</Text>
@@ -468,12 +507,35 @@ export function ChildGoalsScreen() {
           </View>
         </View>
       </Modal>
-    </SafeAreaView>
+      {/* Modal Personalizar Mascote / Tema / Fundo */}
+      <AppearanceModal
+        visible={appearanceOpen}
+        onClose={() => setAppearanceOpen(false)}
+        mode="child"
+        initialTheme={child?.theme_key}
+        initialPiggy={child?.piggy_key}
+        initialWallpaper={child?.wallpaper_key}
+        onSave={handleSaveAppearance}
+        saving={savingAppearance}
+      />
+
+      {/* Celebracao com Confete */}
+      <CelebrationModal
+        visible={Boolean(celebration)}
+        onClose={() => setCelebration(null)}
+        title={celebration?.title}
+        subtitle={celebration?.subtitle}
+        image={celebration?.image}
+        gradient={celebration?.gradient}
+      />
+      </SafeAreaView>
+    </AppBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#FFF9F5' },
+  safe: { flex: 1, backgroundColor: 'transparent' },
+  swapPiggyHint: { color: '#FFF7ED', fontSize: 12, fontWeight: '800', marginTop: 2, textDecorationLine: 'underline' },
   scroll: { paddingBottom: 34 },
   hero: {
     paddingHorizontal: 20,

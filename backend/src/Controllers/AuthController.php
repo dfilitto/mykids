@@ -114,6 +114,7 @@ final class AuthController
                 'has_pin' => false,
                 'avatar_key' => $avatarKey,
                 'avatar_photo_url' => null,
+                'wallpaper_key' => 'wall_none',
             ],
             'family' => [
                 'id' => $familyId,
@@ -138,7 +139,7 @@ final class AuthController
         $pdo = Database::connection();
         $stmt = $pdo->prepare(
             'SELECT g.id, g.family_id, g.name, g.email, g.password_hash, g.role, g.is_active,
-                    g.avatar_key, g.avatar_photo_path,
+                    g.avatar_key, g.avatar_photo_path, g.wallpaper_key,
                     (g.pin_hash IS NOT NULL) AS has_pin,
                     f.name AS family_name, f.timezone, f.currency_code, f.coins_per_brl, f.min_redemption_coins, f.is_active AS family_active
              FROM guardians g
@@ -182,6 +183,7 @@ final class AuthController
                 'avatar_photo_url' => !empty($row['avatar_photo_path'])
                     ? ('/api/v1/guardians/' . (int) $row['id'] . '/avatar?v=' . substr(md5((string) $row['avatar_photo_path']), 0, 8))
                     : null,
+                'wallpaper_key' => (string) ($row['wallpaper_key'] ?? 'wall_none'),
             ],
             'family' => [
                 'id' => (int) $row['family_id'],
@@ -212,7 +214,8 @@ final class AuthController
 
         $pdo = Database::connection();
         $stmt = $pdo->prepare(
-            'SELECT c.id, c.family_id, c.name, c.nickname, c.avatar_key, c.avatar_photo_path, c.access_code, c.code_version,
+            'SELECT c.id, c.family_id, c.name, c.nickname, c.avatar_key, c.avatar_photo_path,
+                    c.theme_key, c.piggy_key, c.wallpaper_key, c.access_code, c.code_version,
                     c.xp_total, c.current_level, c.coins_balance, c.coins_locked_goals,
                     c.current_streak, c.best_streak, c.is_active,
                     f.name AS family_name, f.timezone, f.currency_code, f.coins_per_brl, f.min_redemption_coins, f.is_active AS family_active
@@ -417,7 +420,7 @@ final class AuthController
 
         if ($auth['actor_type'] === 'guardian') {
             $stmtG = $pdo->prepare(
-                'SELECT id, name, email, role, avatar_key, avatar_photo_path, (pin_hash IS NOT NULL) AS has_pin
+                'SELECT id, name, email, role, avatar_key, avatar_photo_path, wallpaper_key, (pin_hash IS NOT NULL) AS has_pin
                  FROM guardians WHERE id = :id LIMIT 1'
             );
             $stmtG->execute([':id' => (int) $auth['guardian_id']]);
@@ -436,6 +439,7 @@ final class AuthController
                     'avatar_photo_url' => !empty($guardian['avatar_photo_path'])
                         ? ('/api/v1/guardians/' . (int) $guardian['id'] . '/avatar?v=' . substr(md5((string) $guardian['avatar_photo_path']), 0, 8))
                         : null,
+                    'wallpaper_key' => (string) ($guardian['wallpaper_key'] ?? 'wall_none'),
                 ],
                 'family' => [
                     'id' => (int) $family['id'],
@@ -490,6 +494,9 @@ final class AuthController
             'avatar_photo_url' => !empty($child['avatar_photo_path'])
                 ? ('/api/v1/children/' . (int) $child['id'] . '/avatar?v=' . substr(md5((string) $child['avatar_photo_path']), 0, 8))
                 : null,
+            'theme_key' => (string) ($child['theme_key'] ?? 'purple'),
+            'piggy_key' => (string) ($child['piggy_key'] ?? 'piggy_classic'),
+            'wallpaper_key' => (string) ($child['wallpaper_key'] ?? 'wall_none'),
             'xp_total' => $xpTotal,
             'current_level' => $levelInfo['level'],
             'level_progress' => $levelInfo,

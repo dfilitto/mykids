@@ -21,7 +21,7 @@ final class ProfileAvatarController
         $pdo = Database::connection();
 
         $stmt = $pdo->prepare(
-            'SELECT id, name, email, role, avatar_key, avatar_photo_path, (pin_hash IS NOT NULL) AS has_pin
+            'SELECT id, name, email, role, avatar_key, avatar_photo_path, wallpaper_key, (pin_hash IS NOT NULL) AS has_pin
              FROM guardians WHERE id = :id AND family_id = :fid LIMIT 1'
         );
         $stmt->execute([':id' => $guardianId, ':fid' => $familyId]);
@@ -49,6 +49,14 @@ final class ProfileAvatarController
             if ($avatarKey !== '') {
                 $fields[] = 'avatar_key = :avatar_key';
                 $params[':avatar_key'] = $avatarKey;
+            }
+        }
+
+        if (array_key_exists('wallpaper_key', $request->body)) {
+            $wallKey = Validator::cleanString($request->input('wallpaper_key'), 40);
+            if ($wallKey !== '') {
+                $fields[] = 'wallpaper_key = :wallpaper_key';
+                $params[':wallpaper_key'] = $wallKey;
             }
         }
 
@@ -81,6 +89,7 @@ final class ProfileAvatarController
             'avatar_photo_url' => !empty($updated['avatar_photo_path'])
                 ? ('/api/v1/guardians/' . (int) $updated['id'] . '/avatar?v=' . substr(md5((string) $updated['avatar_photo_path']), 0, 8))
                 : null,
+            'wallpaper_key' => (string) ($updated['wallpaper_key'] ?? 'wall_none'),
         ], 200, 'Perfil atualizado com sucesso.');
     }
 
@@ -170,6 +179,30 @@ final class ProfileAvatarController
             if ($avatarKey !== '') {
                 $fields[] = 'avatar_key = :avatar_key';
                 $params[':avatar_key'] = $avatarKey;
+            }
+        }
+
+        if (array_key_exists('theme_key', $request->body)) {
+            $themeKey = Validator::cleanString($request->input('theme_key'), 30);
+            if ($themeKey !== '') {
+                $fields[] = 'theme_key = :theme_key';
+                $params[':theme_key'] = $themeKey;
+            }
+        }
+
+        if (array_key_exists('piggy_key', $request->body)) {
+            $piggyKey = Validator::cleanString($request->input('piggy_key'), 40);
+            if ($piggyKey !== '') {
+                $fields[] = 'piggy_key = :piggy_key';
+                $params[':piggy_key'] = $piggyKey;
+            }
+        }
+
+        if (array_key_exists('wallpaper_key', $request->body)) {
+            $wallKey = Validator::cleanString($request->input('wallpaper_key'), 40);
+            if ($wallKey !== '') {
+                $fields[] = 'wallpaper_key = :wallpaper_key';
+                $params[':wallpaper_key'] = $wallKey;
             }
         }
 

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -10,6 +11,8 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import { Card, PrimaryButton } from '../../components/Ui';
 import { COLORS } from '../../theme/theme';
@@ -39,19 +42,30 @@ export function ChildCodeLoginScreen({ navigation }) {
         style={{ flex: 1 }}
       >
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-            <Text style={styles.backText}>← Voltar</Text>
-          </TouchableOpacity>
+          <LinearGradient
+            colors={['#5B21B6', '#7C3AED', '#2563EB']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.hero}
+          >
+            <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+              <Ionicons name="arrow-back" size={18} color="#FFFFFF" />
+              <Text style={styles.backText}>Voltar</Text>
+            </TouchableOpacity>
 
-          <View style={styles.center}>
-            <Text style={styles.emoji}>🚀✨</Text>
-            <Text style={styles.title}>Entrar nas Missões!</Text>
-            <Text style={styles.subtitle}>
-              Peça o código mágico para o seu pai ou sua mãe e digite abaixo:
-            </Text>
-          </View>
+            <View style={styles.center}>
+              <View style={styles.logoWrap}>
+                <Image source={require('../../../assets/icon.png')} style={styles.logoImg} />
+              </View>
+              <Text style={styles.title}>Entrar nas Missões!</Text>
+              <Text style={styles.subtitle}>
+                Peça o código mágico para o seu pai ou sua mãe e digite abaixo:
+              </Text>
+            </View>
+          </LinearGradient>
 
-          <Card style={styles.card}>
+          <View style={styles.body}>
+            <Card style={styles.card}>
             <Text style={styles.label}>Código da Criança</Text>
             <TextInput
               value={code}
@@ -74,6 +88,7 @@ export function ChildCodeLoginScreen({ navigation }) {
               color={COLORS.childPrimary}
             />
           </Card>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -82,20 +97,46 @@ export function ChildCodeLoginScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.childBg },
-  scroll: { padding: 22 },
-  backBtn: { marginBottom: 14 },
-  backText: { color: COLORS.childPrimary, fontWeight: '700', fontSize: 15 },
-  center: { alignItems: 'center', marginBottom: 20 },
-  emoji: { fontSize: 52, marginBottom: 8 },
-  title: { fontSize: 26, fontWeight: '900', color: COLORS.childPrimaryDark },
+  scroll: { paddingBottom: 34 },
+  hero: {
+    paddingHorizontal: 22,
+    paddingTop: 16,
+    paddingBottom: 40,
+    borderBottomLeftRadius: 34,
+    borderBottomRightRadius: 34,
+  },
+  backBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'flex-start',
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    marginBottom: 14,
+  },
+  backText: { color: '#FFFFFF', fontWeight: '700', fontSize: 13 },
+  center: { alignItems: 'center' },
+  logoWrap: {
+    width: 80,
+    height: 80,
+    borderRadius: 24,
+    backgroundColor: '#FFFFFF',
+    padding: 4,
+    marginBottom: 12,
+  },
+  logoImg: { width: '100%', height: '100%', borderRadius: 20 },
+  title: { fontSize: 26, fontWeight: '900', color: '#FFFFFF' },
   subtitle: {
-    fontSize: 14,
-    color: COLORS.textSecondary,
+    fontSize: 13,
+    color: '#E9D5FF',
     textAlign: 'center',
     marginTop: 6,
-    maxWidth: 300,
-    lineHeight: 20,
+    maxWidth: 290,
+    lineHeight: 19,
   },
+  body: { paddingHorizontal: 22, marginTop: -22 },
   card: {
     borderColor: '#DDD6FE',
   },

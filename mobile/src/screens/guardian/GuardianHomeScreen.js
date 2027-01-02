@@ -22,6 +22,7 @@ import {
   ProgressBar,
   StatusBadge,
 } from '../../components/Ui';
+import { AppBackground } from '../../components/AppBackground';
 import { COLORS, formatBrlFromCents, formatDateBr, getTaskEmoji } from '../../theme/theme';
 
 export function GuardianHomeScreen({ navigation }) {
@@ -109,7 +110,8 @@ export function GuardianHomeScreen({ navigation }) {
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+    <AppBackground>
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadData} />}
@@ -269,7 +271,7 @@ export function GuardianHomeScreen({ navigation }) {
         animationType="slide"
         onRequestClose={() => setInspectChild(null)}
       >
-        <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+        <SafeAreaView style={styles.modalSafe} edges={['top', 'left', 'right']}>
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>
               Semana de {inspectChild?.nickname || inspectChild?.name}
@@ -315,12 +317,14 @@ export function GuardianHomeScreen({ navigation }) {
           </ScrollView>
         </SafeAreaView>
       </Modal>
-    </SafeAreaView>
+      </SafeAreaView>
+    </AppBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.background },
+  safe: { flex: 1, backgroundColor: 'transparent' },
+  modalSafe: { flex: 1, backgroundColor: COLORS.background },
   scroll: { paddingBottom: 34 },
   hero: {
     paddingHorizontal: 18,

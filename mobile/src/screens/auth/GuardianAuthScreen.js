@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -9,6 +10,8 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import { Card, InputField, PrimaryButton } from '../../components/Ui';
 import { AvatarSelector } from '../../components/AvatarSelector';
@@ -56,16 +59,30 @@ export function GuardianAuthScreen({ navigation }) {
         style={{ flex: 1 }}
       >
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-            <Text style={styles.backText}>← Voltar</Text>
-          </TouchableOpacity>
+          <LinearGradient
+            colors={['#312E81', '#4F46E5', '#6366F1']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.hero}
+          >
+            <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+              <Ionicons name="arrow-back" size={18} color="#FFFFFF" />
+              <Text style={styles.backText}>Voltar</Text>
+            </TouchableOpacity>
+            <View style={styles.heroRow}>
+              <Image source={require('../../../assets/icon.png')} style={styles.miniLogo} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.title}>Painel do Responsável</Text>
+                <Text style={styles.subtitle}>
+                  {tab === 'login'
+                    ? 'Entre com seu e-mail e senha para acompanhar seus filhos.'
+                    : 'Crie a conta da sua família e escolha seu avatar ou foto!'}
+                </Text>
+              </View>
+            </View>
+          </LinearGradient>
 
-          <Text style={styles.title}>Painel do Responsável</Text>
-          <Text style={styles.subtitle}>
-            {tab === 'login'
-              ? 'Entre com seu e-mail e senha para acompanhar seus filhos.'
-              : 'Crie a conta da sua família e escolha seu avatar ou foto!'}
-          </Text>
+          <View style={styles.body}>
 
           <View style={styles.tabs}>
             <TouchableOpacity
@@ -107,6 +124,7 @@ export function GuardianAuthScreen({ navigation }) {
 
                 <InputField
                   label="Seu nome"
+                  icon="person-outline"
                   value={name}
                   onChangeText={setName}
                   placeholder="Ex.: Maria Silva"
@@ -114,6 +132,7 @@ export function GuardianAuthScreen({ navigation }) {
                 />
                 <InputField
                   label="Nome da família (opcional)"
+                  icon="home-outline"
                   value={familyName}
                   onChangeText={setFamilyName}
                   placeholder="Ex.: Família Silva"
@@ -123,6 +142,7 @@ export function GuardianAuthScreen({ navigation }) {
 
             <InputField
               label="E-mail"
+              icon="mail-outline"
               value={email}
               onChangeText={setEmail}
               placeholder="voce@email.com"
@@ -131,6 +151,7 @@ export function GuardianAuthScreen({ navigation }) {
             />
             <InputField
               label="Senha"
+              icon="lock-closed-outline"
               value={password}
               onChangeText={setPassword}
               placeholder="Mínimo 6 caracteres"
@@ -148,6 +169,7 @@ export function GuardianAuthScreen({ navigation }) {
               style={{ marginTop: 6 }}
             />
           </Card>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -156,11 +178,37 @@ export function GuardianAuthScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.background },
-  scroll: { padding: 20, paddingBottom: 40 },
-  backBtn: { marginBottom: 14 },
-  backText: { color: COLORS.parentPrimary, fontWeight: '700', fontSize: 15 },
-  title: { fontSize: 26, fontWeight: '900', color: COLORS.text },
-  subtitle: { fontSize: 14, color: COLORS.textSecondary, marginTop: 4, marginBottom: 18 },
+  scroll: { paddingBottom: 40 },
+  hero: {
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 34,
+    borderBottomLeftRadius: 30,
+    borderBottomRightRadius: 30,
+  },
+  heroRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  miniLogo: {
+    width: 56,
+    height: 56,
+    borderRadius: 18,
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.6)',
+  },
+  backBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'flex-start',
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    marginBottom: 16,
+  },
+  backText: { color: '#FFFFFF', fontWeight: '700', fontSize: 13 },
+  title: { fontSize: 22, fontWeight: '900', color: '#FFFFFF' },
+  subtitle: { fontSize: 13, color: '#E0E7FF', marginTop: 3, lineHeight: 18 },
+  body: { paddingHorizontal: 20, marginTop: -16 },
   tabs: {
     flexDirection: 'row',
     backgroundColor: '#E2E8F0',

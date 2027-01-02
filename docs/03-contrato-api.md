@@ -43,7 +43,7 @@ Em caso de erro (`400`, `401`, `403`, `404`, `409`, `422`, `500`):
 | `POST` | `/auth/verify-pin` | Responsável | Valida o PIN para sair do Modo Criança no dispositivo compartilhado. |
 | `POST` | `/auth/switch-to-child/{childId}` | Responsável | Gera token temporário de escopo infantil para uso no aparelho do responsável. |
 | `GET` | `/auth/me` | Autenticado | Retorna perfil atual, dados da família e fuso horário/data oficial do servidor. |
-| `PATCH` | `/auth/profile` | Responsável | Atualiza nome e `avatar_key` do responsável. |
+| `PATCH` | `/auth/profile` | Responsável | Atualiza nome, `avatar_key` e `wallpaper_key` (papel de parede do painel) do responsável. |
 | `POST` | `/auth/avatar-photo` | Responsável | Envia foto de perfil do responsável (`photo_base64` ou `multipart/form-data`). |
 | `GET` | `/guardians/{guardianId}/avatar` | Autenticado | Retorna a foto de perfil do responsável (`image/jpeg`). |
 
@@ -67,7 +67,7 @@ Em caso de erro (`400`, `401`, `403`, `404`, `409`, `422`, `500`):
 | `PATCH` | `/children/{childId}` | Responsável | Edita nome, apelido, data de nascimento, avatar ou ativa/desativa perfil. |
 | `POST` | `/children/{childId}/regenerate-code` | Responsável | Gera novo `access_code` e incrementa `code_version` (invalida sessões antigas). |
 | `GET` | `/children/{childId}/dashboard` | Responsável / Própria Criança | Retorna progresso de nível/XP, saldo de coins, coins no cofrinho, streak, resumo da semana e prêmios. |
-| `PATCH` | `/children/{childId}/profile` | Responsável / Própria Criança | Permite atualizar apelido e `avatar_key` do perfil infantil. |
+| `PATCH` | `/children/{childId}/profile` | Responsável / Própria Criança | Permite atualizar apelido, `avatar_key`, `theme_key` (cor do painel), `piggy_key` (mascote do porquinho) e `wallpaper_key` (papel de parede). |
 | `POST` | `/children/{childId}/avatar-photo` | Responsável / Própria Criança | Envia foto de perfil da criança (`photo_base64` ou `multipart/form-data`). |
 | `GET` | `/children/{childId}/avatar` | Responsável / Própria Criança | Retorna a foto de perfil da criança (`image/jpeg`). |
 

@@ -8,8 +8,9 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { api } from '../services/api';
-import { COLORS, getAvatarMeta } from '../theme/theme';
+import { COLORS, FONTS, getAvatarMeta, getPiggyMeta, getTaskIconMeta } from '../theme/theme';
 
 export function Card({ children, style }) {
   return <View style={[styles.card, style]}>{children}</View>;
@@ -67,23 +68,105 @@ export function InputField({
   autoCapitalize = 'sentences',
   multiline = false,
   maxLength,
+  icon = null,
   style,
 }) {
+  const [hidden, setHidden] = useState(secureTextEntry);
+
+  useEffect(() => {
+    setHidden(secureTextEntry);
+  }, [secureTextEntry]);
+
   return (
     <View style={[styles.fieldWrap, style]}>
       {label ? <Text style={styles.fieldLabel}>{label}</Text> : null}
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={COLORS.textMuted}
-        secureTextEntry={secureTextEntry}
-        keyboardType={keyboardType}
-        autoCapitalize={autoCapitalize}
-        multiline={multiline}
-        maxLength={maxLength}
-        style={[styles.input, multiline && styles.inputMultiline]}
-      />
+      <View style={[styles.inputBox, multiline && styles.inputBoxMultiline]}>
+        {icon ? (
+          <Ionicons name={icon} size={18} color={COLORS.textMuted} style={styles.inputIcon} />
+        ) : null}
+        <TextInput
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          placeholderTextColor={COLORS.textMuted}
+          secureTextEntry={hidden}
+          keyboardType={keyboardType}
+          autoCapitalize={autoCapitalize}
+          multiline={multiline}
+          maxLength={maxLength}
+          style={[styles.inputInner, multiline && styles.inputMultiline]}
+        />
+        {secureTextEntry ? (
+          <TouchableOpacity onPress={() => setHidden((prev) => !prev)} style={styles.eyeBtn}>
+            <Ionicons name={hidden ? 'eye-outline' : 'eye-off-outline'} size={20} color={COLORS.textMuted} />
+          </TouchableOpacity>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+export function TaskIconBadge({ iconKey, size = 44 }) {
+  const meta = getTaskIconMeta(iconKey);
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: Math.round(size * 0.34),
+        backgroundColor: meta.bg,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Ionicons name={meta.icon || 'star'} size={Math.round(size * 0.5)} color={meta.color} />
+    </View>
+  );
+}
+
+export function PiggyAvatar({ piggyKey = 'piggy_classic', size = 72, editable = false }) {
+  const meta = getPiggyMeta(piggyKey);
+  const badgeSize = Math.max(22, Math.round(size * 0.34));
+  return (
+    <View style={{ width: size, height: size, position: 'relative' }}>
+      <View
+        style={{
+          width: size,
+          height: size,
+          borderRadius: Math.round(size * 0.28),
+          backgroundColor: meta.bg,
+          borderWidth: 3,
+          borderColor: '#FFFFFF',
+          overflow: 'hidden',
+          shadowColor: '#0F172A',
+          shadowOpacity: 0.22,
+          shadowRadius: 10,
+          shadowOffset: { width: 0, height: 4 },
+          elevation: 6,
+        }}
+      >
+        <Image source={meta.image} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+      </View>
+      {editable ? (
+        <View
+          style={{
+            position: 'absolute',
+            right: -4,
+            bottom: -4,
+            width: badgeSize + 2,
+            height: badgeSize + 2,
+            borderRadius: (badgeSize + 2) / 2,
+            backgroundColor: '#FFFFFF',
+            borderWidth: 2,
+            borderColor: '#FF6B00',
+            alignItems: 'center',
+            justifyContent: 'center',
+            elevation: 4,
+          }}
+        >
+          <Ionicons name="color-palette" size={Math.round(badgeSize * 0.58)} color="#FF6B00" />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -254,6 +337,7 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: '#FFFFFF',
+    fontFamily: FONTS.bold,
     fontWeight: '700',
     fontSize: 15,
   },
@@ -262,22 +346,40 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     fontSize: 13,
+    fontFamily: FONTS.semiBold,
     fontWeight: '600',
     color: COLORS.textSecondary,
     marginBottom: 6,
   },
-  input: {
+  inputBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: '#F8FAFC',
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: COLORS.border,
-    borderRadius: 12,
-    paddingHorizontal: 14,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+  },
+  inputBoxMultiline: {
+    alignItems: 'flex-start',
+    paddingVertical: 6,
+  },
+  inputIcon: {
+    marginRight: 8,
+  },
+  inputInner: {
+    flex: 1,
     paddingVertical: 11,
     fontSize: 15,
+    fontFamily: FONTS.regular,
     color: COLORS.text,
   },
+  eyeBtn: {
+    paddingLeft: 8,
+    paddingVertical: 6,
+  },
   inputMultiline: {
-    minHeight: 82,
+    minHeight: 78,
     textAlignVertical: 'top',
   },
   badge: {
@@ -288,6 +390,7 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     fontSize: 12,
+    fontFamily: FONTS.bold,
     fontWeight: '700',
   },
   progressTrack: {

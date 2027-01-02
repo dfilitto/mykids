@@ -9,6 +9,8 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { api } from '../../services/api';
 import { showAlert } from '../../services/feedback';
@@ -19,9 +21,11 @@ import {
   InputField,
   PrimaryButton,
   StatusBadge,
+  TaskIconBadge,
 } from '../../components/Ui';
+import { AppBackground } from '../../components/AppBackground';
 import { ProtectedTaskPhoto } from '../../components/ProtectedTaskPhoto';
-import { COLORS, formatDateBr, getTaskEmoji } from '../../theme/theme';
+import { COLORS, formatDateBr } from '../../theme/theme';
 
 export function ApprovalQueueScreen() {
   const [items, setItems] = useState([]);
@@ -99,15 +103,36 @@ export function ApprovalQueueScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadQueue} />}
-      >
-        <Text style={styles.title}>Aprovar Tarefas</Text>
-        <Text style={styles.subtitle}>
-          Confira a foto enviada pela criança. Assim que você aprovar ou reprovar, a foto é apagada automaticamente do servidor.
-        </Text>
+    <AppBackground>
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadQueue} />}
+        >
+          <LinearGradient
+            colors={['#312E81', '#4F46E5', '#6366F1']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.hero}
+          >
+            <View style={styles.heroDecor} />
+            <View style={styles.heroTopRow}>
+              <View style={styles.heroIconWrap}>
+                <Ionicons name="checkmark-done-circle" size={26} color="#FFFFFF" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.title}>Aprovar Tarefas</Text>
+                <Text style={styles.subtitle}>
+                  Fotos são apagadas automaticamente assim que você valida.
+                </Text>
+              </View>
+              <View style={styles.countPill}>
+                <Text style={styles.countPillText}>{items.length}</Text>
+              </View>
+            </View>
+          </LinearGradient>
+
+          <View style={styles.body}>
 
         {items.length === 0 ? (
           <EmptyState
@@ -137,7 +162,7 @@ export function ApprovalQueueScreen() {
               </View>
 
               <View style={styles.taskHeader}>
-                <Text style={{ fontSize: 22 }}>{getTaskEmoji(item.task.category_icon)}</Text>
+                <TaskIconBadge iconKey={item.task.category_icon} size={42} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.taskTitle}>{item.task.title}</Text>
                   <Text style={styles.rewardText}>
@@ -187,6 +212,7 @@ export function ApprovalQueueScreen() {
             </Card>
           ))
         )}
+          </View>
       </ScrollView>
 
       <Modal
@@ -243,15 +269,54 @@ export function ApprovalQueueScreen() {
           </View>
         </View>
       </Modal>
-    </SafeAreaView>
+      </SafeAreaView>
+    </AppBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.background },
-  scroll: { padding: 18, paddingBottom: 32 },
-  title: { fontSize: 23, fontWeight: '900', color: COLORS.text },
-  subtitle: { fontSize: 13, color: COLORS.textSecondary, marginTop: 4, marginBottom: 16, lineHeight: 19 },
+  safe: { flex: 1, backgroundColor: 'transparent' },
+  scroll: { paddingBottom: 32 },
+  hero: {
+    paddingHorizontal: 20,
+    paddingTop: 18,
+    paddingBottom: 26,
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  heroDecor: {
+    position: 'absolute',
+    width: 170,
+    height: 170,
+    borderRadius: 85,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    top: -55,
+    right: -35,
+  },
+  heroTopRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  heroIconWrap: {
+    width: 46,
+    height: 46,
+    borderRadius: 15,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  countPill: {
+    minWidth: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#F59E0B',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 10,
+  },
+  countPillText: { color: '#FFFFFF', fontWeight: '900', fontSize: 15 },
+  title: { fontSize: 22, fontWeight: '900', color: '#FFFFFF' },
+  subtitle: { fontSize: 12, color: '#E0E7FF', marginTop: 2, lineHeight: 17 },
+  body: { padding: 18 },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },
   childName: { fontSize: 15, fontWeight: '800', color: COLORS.text },
   dateText: { fontSize: 12, color: COLORS.textSecondary },
