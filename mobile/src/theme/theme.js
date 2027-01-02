@@ -111,7 +111,7 @@ export const AVATARS = [
     emoji: '🏹',
     bg: '#065F46',
     ring: '#10B981',
-    image: require('../../assets/avatars/fantasy_elf.png'),
+    image: require('../../assets/avatars/fantasy_elf.jpg'),
   },
   {
     key: 'fantasy_astronaut',
@@ -176,7 +176,7 @@ export const AVATARS = [
     emoji: '🧡',
     bg: '#C2410C',
     ring: '#F97316',
-    image: require('../../assets/avatars/person_grandpa.png'),
+    image: require('../../assets/avatars/person_grandpa.jpg'),
   },
 ];
 
